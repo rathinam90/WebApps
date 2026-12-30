@@ -3697,9 +3697,34 @@
     } else if (name.endsWith(".csv")) {
       const txt = await file.text();
       const rows = parseCsvText(txt);
-      const hdr = (rows[0] || []).map(normHeader);
-      const sheetName = hdr.some(h => h.includes("source")) ? "Income" : "Expenses";
-      sheets[sheetName] = rows;
+      // Detect app's combined round-trip CSV format (Expenses + Income + Budgets)
+      const isCombinedAppCsv = rows.some(r => {
+        const c0 = String((r && r[0]) || "").trim().toUpperCase();
+        return c0 === "SECTION" || c0 === "BUDGETS" || c0 === "EXPENSES & BUDGET REPORT";
+      });
+      if (isCombinedAppCsv) {
+        const expRows = [["Date", "Category", "Amount (₹)", "Mode", "Notes"]];
+        const incRows = [["Date", "Source", "Amount (₹)", "Notes"]];
+        const catRows = [["Category", "Budget (₹)"]];
+        for (const r of rows) {
+          if (!r || !r.length) continue;
+          const tag = String(r[0] || "").trim().toLowerCase();
+          if (tag === "expense" && r.length >= 4) {
+            expRows.push([r[1] || "", r[2] || "", r[3] || 0, r[4] || "UPI", r[5] || ""]);
+          } else if (tag === "income" && r.length >= 4) {
+            incRows.push([r[1] || "", r[2] || "", r[3] || 0, r[5] || r[4] || ""]);
+          } else if (tag === "budget" && r.length >= 3) {
+            catRows.push([r[1] || "", r[2] === "" ? 0 : r[2]]);
+          }
+        }
+        if (expRows.length > 1) sheets["Expenses"] = expRows;
+        if (incRows.length > 1) sheets["Income"] = incRows;
+        if (catRows.length > 1) sheets["Budget & Setup"] = catRows;
+      } else {
+        const hdr = (rows[0] || []).map(normHeader);
+        const sheetName = hdr.some(h => h.includes("source")) ? "Income" : "Expenses";
+        sheets[sheetName] = rows;
+      }
     } else {
       throw new Error("Unsupported file type. Use .xlsx, .xls, or .csv.");
     }
