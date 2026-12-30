@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Expenses &amp; Budget Tracker — Offline</title>
-<meta name="theme-color" content="#1B4D4E">
+<title>Expenses &amp; Budget Tracker — SMS Edition (Offline)</title>
+<meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Budget App">
+<meta name="apple-mobile-web-app-title" content="Budget SMS">
 <style>
   :root {
-    --primary: #1B4D4E;
-    --primary-dark: #133839;
-    --secondary: #2E7475;
-    --accent-bg: #EAF3F3;
-    --bg: #F1F5F9;
+    --primary: #0284C7;
+    --primary-dark: #0369A1;
+    --secondary: #38BDF8;
+    --accent-bg: #E0F2FE;
+    --bg: #F8FAFC;
     --card: #FFFFFF;
-    --border: #CBD5E1;
+    --border: #BAE6FD;
     --border-light: #E2E8F0;
     --text: #0F172A;
     --muted: #475569;
@@ -49,9 +49,10 @@
   /* Header */
   .topbar {
     position: sticky; top: 0; z-index: 40;
-    background: var(--primary); color: #fff;
+    background: #FFFFFF; color: #0C4A6E;
     padding: 12px 16px;
-    box-shadow: 0 2px 8px rgba(15,23,42,0.14);
+    border-bottom: 1.5px solid #BAE6FD;
+    box-shadow: 0 2px 8px rgba(2,132,199,0.06);
   }
   .topbar-inner {
     max-width: 760px; margin: 0 auto;
@@ -59,16 +60,16 @@
   }
   .brand { display: flex; flex-direction: column; min-width: 0; }
   .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .brand-sub { font-size: 11px; color: #CBE5E5; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .brand-sub { font-size: 11px; color: #475569; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
   .offline-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; display: inline-block; }
   .top-actions { display: flex; gap: 8px; flex-shrink: 0; }
   .btn-icon {
-    background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+    background: #F0F9FF; color: #0369A1; border: 1px solid #BAE6FD;
     border-radius: 9px; padding: 7px 11px; font-size: 12px; font-weight: 600;
     display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
     transition: background 0.15s;
   }
-  .btn-icon:hover { background: rgba(255,255,255,0.24); }
+  .btn-icon:hover { background: #E0F2FE; }
 
   /* Desktop Tabs */
   .desktop-tabs { display: none; max-width: 760px; margin: 14px auto 0; padding: 0 14px; gap: 6px; }
@@ -399,11 +400,11 @@
 </nav>
 
 <main class="container">
-  <div id="resumeSyncBanner" class="notice" style="display:none;background:#EAF3F3;border-color:#99C7C7;color:#1B4D4E;">
+  <div id="resumeSyncBanner" class="notice" style="display:none;background:#E0F2FE;border-color:#99C7C7;color:#0284C7;">
     <span id="resumeSyncText">Reconnect your local Excel sheet to auto-sync changes.</span>
     <div style="display:flex;gap:6px;align-items:center;">
-      <button type="button" id="btnResumeSyncTop" style="background:#1B4D4E;color:#fff;">Reconnect</button>
-      <button type="button" id="btnDismissResume" style="background:transparent;color:#1B4D4E;border:1px solid #99C7C7;padding:5px 8px;" aria-label="Dismiss">&times;</button>
+      <button type="button" id="btnResumeSyncTop" style="background:#0284C7;color:#fff;">Reconnect</button>
+      <button type="button" id="btnDismissResume" style="background:transparent;color:#0284C7;border:1px solid #99C7C7;padding:5px 8px;" aria-label="Dismiss">&times;</button>
     </div>
   </div>
   <div id="exampleBanner" class="notice" style="display:none;">
@@ -476,7 +477,7 @@
       <div class="chart-box" id="chartBudgetBar"></div>
       <div class="legend">
         <span class="legend-item"><span class="legend-dot" style="background:#94A3B8"></span>Budget (₹)</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#1B4D4E"></span>Spent (₹)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#0284C7"></span>Spent (₹)</span>
       </div>
     </div>
 
@@ -501,45 +502,21 @@
   <section id="view-expenses" class="view">
     <div class="card">
       <div class="card-head">
-        <h2 class="card-title">Bank / Card Statement Upload</h2>
-        <span class="pill pill-green">Auto-Categorize</span>
+        <h2 class="card-title">Smart SMS / UPI Quick-Paste</h2>
+        <span class="pill pill-green">Auto-Fill</span>
       </div>
-      <p style="margin:0 0 10px;font-size:12px;color:var(--muted);">
-        Upload your monthly bank or credit card statement (<b>.pdf</b>, <b>.csv</b>, <b>.xlsx</b>, or <b>.xls</b>) once a month. Transactions are auto-categorized, checked for duplicates, and imported in bulk offline.
-      </p>
-      <input type="file" id="stmtFileInput" accept=".pdf,.csv,.xlsx,.xls,.txt,application/pdf" style="display:none;">
-      <div class="btn-row" style="margin-top:4px;">
-        <button type="button" class="btn btn-primary btn-sm" id="btnUploadStmt" style="flex:1;">Upload Statement (.pdf / .csv / .xlsx / .xls)</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnClearStmt" style="display:none;">Clear</button>
+      <div class="field">
+        <label for="smsPasteInput">Paste 1 or more bank / UPI / card alerts</label>
+        <textarea id="smsPasteInput" rows="3" placeholder="e.g. Rs. 450.00 debited via UPI to SWIGGY on 29-12-2026."></textarea>
       </div>
-
-      <div id="stmtMapperWrap" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--border-light);">
-        <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:8px;">Confirm Columns</div>
-        <div class="form-grid">
-          <div class="field"><label for="mapDate">Date</label><select id="mapDate"></select></div>
-          <div class="field"><label for="mapDesc">Description / Narration</label><select id="mapDesc"></select></div>
-          <div class="field"><label for="mapDebit">Debit / Expense / Amount</label><select id="mapDebit"></select></div>
-          <div class="field"><label for="mapCredit">Credit / Income (Optional)</label><select id="mapCredit"></select></div>
-        </div>
-        <div class="btn-row" style="margin-top:8px;">
-          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;">
-            <input type="checkbox" id="chkImportCredits" checked style="width:auto;">
-            Also import Credits into Income
-          </label>
-        </div>
-        <div class="btn-row" style="margin-top:8px;">
-          <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshStmtPreview" style="flex:1;">Preview Transactions</button>
-        </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnParseSms" style="flex:1;">Parse &amp; Preview</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnClearSms">Clear</button>
       </div>
-
-      <div id="stmtPreviewWrap" style="display:none;margin-top:12px;">
-        <div class="sync-row" style="margin-bottom:8px;">
-          <span class="card-meta" id="stmtPreviewMeta"></span>
-          <button type="button" class="icon-btn" id="btnToggleAllStmt">Toggle All</button>
-        </div>
-        <div class="parse-preview" id="stmtPreviewList"></div>
+      <div id="smsPreviewWrap" style="display:none;margin-top:10px;">
+        <div class="parse-preview" id="smsPreviewList"></div>
         <div class="btn-row" style="margin-top:10px;">
-          <button type="button" class="btn btn-green btn-sm" id="btnImportStmt" style="flex:1;">Import Selected Transactions</button>
+          <button type="button" class="btn btn-green btn-sm" id="btnSaveParsedSms" style="flex:1;">Save Selected Entries</button>
         </div>
       </div>
     </div>
@@ -736,7 +713,7 @@
         <h2 class="card-title">Smart Auto-Category Rules</h2>
       </div>
       <p style="margin:0 0 10px;font-size:12px;color:var(--muted);">
-        Used automatically by <b>Bank Statement Upload</b> and when typing in the <b>Notes</b> field.
+        Used automatically by <b>SMS Quick-Paste</b> and when typing in the <b>Notes</b> field.
       </p>
       <div id="setupRuleList"></div>
       <div class="form-grid" style="margin-top:10px;">
@@ -949,10 +926,10 @@
 (function() {
   "use strict";
 
-  const STORAGE_KEY = "offline_budget_tracker_v1";
+  const STORAGE_KEY = "offline_budget_tracker_sms_v1";
   const SLICE_COLORS = [
-    "#1B4D4E", "#2E7475", "#0D9488", "#0891B2", "#3B82F6",
-    "#64748B", "#D97706", "#059669", "#4F46E5", "#0284C7",
+    "#0284C7", "#0EA5E9", "#0D9488", "#0891B2", "#3B82F6",
+    "#64748B", "#D97706", "#059669", "#0EA5E9", "#0284C7",
     "#475569", "#14B8A6", "#0F766E", "#6366F1", "#EC4899"
   ];
 
@@ -1072,7 +1049,7 @@
   }
 
   // Dual-Layer Permanent Storage: IndexedDB (durable, large quota) + localStorage (instant sync)
-  const IDB_NAME = "offline_budget_tracker_db";
+  const IDB_NAME = "offline_budget_tracker_sms_db";
   const IDB_STORE = "app_state";
   const IDB_HANDLES = "file_handles";
   const IDB_KEY = "main";
@@ -1638,7 +1615,7 @@
       svg += `<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="10.5" font-weight="600" fill="#334155">${esc(shortName)}</text>`;
       svg += `<rect x="${padL}" y="${y + 4}" width="${plotW}" height="16" rx="4" fill="#F1F5F9"/>`;
       if (bVal > 0) svg += `<rect x="${padL}" y="${y + 3}" width="${Math.max(2, bw)}" height="8" rx="3" fill="#94A3B8"/>`;
-      if (sVal > 0) svg += `<rect x="${padL}" y="${y + 12}" width="${Math.max(2, sw)}" height="9" rx="3" fill="${bVal > 0 && sVal > bVal ? "#DC2626" : "#1B4D4E"}"/>`;
+      if (sVal > 0) svg += `<rect x="${padL}" y="${y + 12}" width="${Math.max(2, sw)}" height="9" rx="3" fill="${bVal > 0 && sVal > bVal ? "#DC2626" : "#0284C7"}"/>`;
       svg += `<text x="${W - padR + 6}" y="${y + 15}" text-anchor="start" font-size="10" font-weight="600" fill="#475569">${esc(fmtINR(sVal))}</text>`;
     });
 
@@ -1745,7 +1722,7 @@
     document.getElementById("chartCashFlow").innerHTML = buildColumnChartSVG([
       { label: "Income", value: m.totalIncome, color: "#16A34A" },
       { label: "Expenses", value: m.totalExpense, color: "#DC2626" },
-      { label: "Net Balance", value: m.netBalance, color: "#1B4D4E" }
+      { label: "Net Balance", value: m.netBalance, color: "#0284C7" }
     ]);
 
     document.getElementById("ovCatTotal").textContent = m.totalBudget > 0 ? `${fmtINR(m.totalExpense)} / ${fmtINR(m.totalBudget)}` : `Total spent: ${fmtINR(m.totalExpense)}`;
@@ -1754,7 +1731,7 @@
       const s = m.spentByCat[c.name] || 0;
       const b = c.budget === "" ? 0 : (Number(c.budget) || 0);
       const pct = b > 0 ? Math.min(100, (s / b) * 100) : Math.min(100, (s / maxSpent) * 100);
-      const barColor = b > 0 ? (s > b ? "#DC2626" : (s >= b * 0.8 ? "#D97706" : "#1B4D4E")) : "#2E7475";
+      const barColor = b > 0 ? (s > b ? "#DC2626" : (s >= b * 0.8 ? "#D97706" : "#0284C7")) : "#0EA5E9";
       const rightTxt = b > 0 ? `${fmtINR(s)} / ${fmtINR(b)}` : fmtINR(s);
       return `<div class="prog-row">
         <div class="prog-top"><span class="prog-name">${esc(c.name)}</span><span class="prog-nums">${esc(rightTxt)}</span></div>
@@ -1928,10 +1905,8 @@
     renderArchives();
   }
 
-  // ── Smart Auto-Categorization, Bank Statement Upload & 1-Tap Recurring Bills ──
-  let rawStmtRows = [];
-  let stmtHeaderIdx = 0;
-  let parsedStmtQueue = [];
+  // ── Smart Auto-Categorization, SMS Quick-Paste & 1-Tap Recurring Bills ──
+  let parsedSmsQueue = [];
 
   // Built-in Indian / Bengaluru merchant & UPI keyword dictionary (checked after user rules)
   const BUILTIN_CAT_KEYWORDS = [
@@ -1997,13 +1972,13 @@
     if (low.includes("upi") || low.includes("vpa") || low.includes("gpay") || low.includes("phonepe") || low.includes("paytm")) {
       return state.modes.includes("UPI") ? "UPI" : state.modes[0];
     }
-    if (low.includes("credit card") || low.includes("cc ") || low.includes("pos") || low.includes("card")) {
+    if (low.includes("credit card") || low.includes("cc ") || low.includes("card ending")) {
       return state.modes.includes("Credit Card") ? "Credit Card" : state.modes[0];
     }
     if (low.includes("debit card") || low.includes("atm")) {
       return state.modes.includes("Debit Card") ? "Debit Card" : state.modes[0];
     }
-    if (low.includes("net banking") || low.includes("neft") || low.includes("imps") || low.includes("rtgs") || low.includes("ach") || low.includes("ecs")) {
+    if (low.includes("net banking") || low.includes("neft") || low.includes("imps") || low.includes("rtgs")) {
       return state.modes.includes("Net Banking") ? "Net Banking" : state.modes[0];
     }
     if (low.includes("wallet")) {
@@ -2012,202 +1987,83 @@
     return state.modes[0] || "UPI";
   }
 
-  function cleanAmount(raw) {
-    if (raw == null || raw === "") return 0;
-    const s = String(raw).replace(/[₹RsINR,\s"]/gi, "").replace(/[()]/g, "");
-    const n = parseFloat(s);
-    return isFinite(n) ? Math.abs(n) : 0;
-  }
-
-  function scoreHeaderRow(row) {
-    const rawCells = (row || []).map(c => String(c == null ? "" : c).trim());
-    const nonEmptyCount = rawCells.filter(Boolean).length;
-    if (nonEmptyCount < 2) return -1;
-    const cells = rawCells.map(normHeader);
-    let score = 0;
-    if (cells.some(c => c.includes("date") || c.includes("time"))) score += 4;
-    if (cells.some(c =>
-      c.includes("narr") || c.includes("desc") || c.includes("partic") ||
-      c.includes("detail") || c.includes("remark") || c.includes("merchant") ||
-      c.includes("payee") || c.includes("paid to") || c.includes("transaction")
-    )) score += 4;
-    if (cells.some(c =>
-      c.includes("debit") || c.includes("withdraw") || c.includes("paid") ||
-      c.includes("spent") || (c.includes("amount") && !c.includes("balance")) || c === "dr"
-    )) score += 3;
-    if (cells.some(c =>
-      c.includes("credit") || c.includes("deposit") || c.includes("received") || c === "cr"
-    )) score += 2;
-    if (nonEmptyCount >= 3) score += 2;
-    if (nonEmptyCount >= 4) score += 1;
-    return score;
-  }
-
-  function findHeaderRowIndex(rows) {
-    let bestIdx = 0;
-    let bestScore = -1;
-    for (let i = 0; i < Math.min(rows.length, 60); i++) {
-      const sc = scoreHeaderRow(rows[i]);
-      if (sc > bestScore) { bestScore = sc; bestIdx = i; }
+  function extractDateFromText(text) {
+    // yyyy-mm-dd
+    let m = text.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/);
+    if (m) return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+    // dd-mm-yyyy or dd/mm/yy
+    m = text.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+    if (m) {
+      const yr = m[3].length === 2 ? "20" + m[3] : m[3];
+      return `${yr}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
     }
-    return bestIdx;
-  }
-
-  function pickBestSheet(sheets) {
-    const keys = Object.keys(sheets || {});
-    if (!keys.length) return [];
-    let bestRows = sheets[keys[0]] || [];
-    let bestTotal = -1;
-    for (const k of keys) {
-      const rws = sheets[k] || [];
-      if (rws.length < 2) continue;
-      const hi = findHeaderRowIndex(rws);
-      const hScore = scoreHeaderRow(rws[hi]);
-      const nameBonus = /passbook|transaction|statement|history|ledger|expense|detail/i.test(k) ? 8 : (/summary|overview|info/i.test(k) ? -6 : 0);
-      const total = Math.max(0, hScore) * 10 + Math.min(rws.length, 200) * 0.05 + nameBonus;
-      if (total > bestTotal) {
-        bestTotal = total;
-        bestRows = rws;
-      }
+    // dd-Mon-yyyy / dd Mon yy
+    m = text.match(/\b(\d{1,2})[-\s](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-\s]?(\d{2,4})?\b/i);
+    if (m) {
+      const months = { jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12" };
+      const yr = m[3] ? (m[3].length === 2 ? "20" + m[3] : m[3]) : String(new Date().getFullYear());
+      return `${yr}-${months[m[2].toLowerCase().slice(0,3)]}-${String(m[1]).padStart(2,"0")}`;
     }
-    return bestRows;
+    return todayStr();
   }
 
-  function populateColumnMapper(headers) {
-    const opts = (allowNone) => (allowNone ? '<option value="-1">(None)</option>' : "") +
-      headers.map((h, i) => `<option value="${i}">${esc(h || ("Col " + (i + 1)))}</option>`).join("");
+  function parseSingleSmsLine(line) {
+    const clean = line.trim();
+    if (!clean) return null;
+    // Match Rs. 450, INR 1,250.50, ₹450
+    const amtMatch = clean.match(/(?:rs\.?|inr|₹)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+    if (!amtMatch) return null;
+    const amount = parseFloat(amtMatch[1].replace(/,/g, ""));
+    if (!amount || amount <= 0) return null;
 
-    const mDate = document.getElementById("mapDate");
-    const mDesc = document.getElementById("mapDesc");
-    const mDeb = document.getElementById("mapDebit");
-    const mCred = document.getElementById("mapCredit");
+    const isCredit = /\b(credited|received|deposited|refunded)\b/i.test(clean) && !/\b(debited|spent|paid)\b/i.test(clean);
+    if (isCredit) return null; // Keep quick-paste focused on expenses
 
-    mDate.innerHTML = opts(false);
-    mDesc.innerHTML = opts(false);
-    mDeb.innerHTML = opts(false);
-    mCred.innerHTML = opts(true);
+    // Merchant extraction after to / at / vpa / info
+    let merchant = "";
+    const merchMatch = clean.match(/(?:\bto\b|\bat\b|\binfo\s*:?\b|\bvpa\b|\bmerchant\b)\s+([A-Za-z0-9@._\-\s]{2,36}?)(?=\s+(?:on|ref|txn|upi|avl|bal|using|via|\.)|$)/i);
+    if (merchMatch) merchant = merchMatch[1].trim();
+    else merchant = clean.slice(0, 42);
 
-    const nh = headers.map(normHeader);
-    const iDate = nh.findIndex(x => x.includes("date"));
-    const iDesc = nh.findIndex(x =>
-      x.includes("narr") || x.includes("desc") || x.includes("partic") ||
-      x.includes("detail") || x.includes("remark") || x.includes("merchant") ||
-      x.includes("payee") || x.includes("paid to") || (x.includes("transaction") && !x.includes("id") && !x.includes("date"))
-    );
-    const iDeb = nh.findIndex(x =>
-      x.includes("debit") || x.includes("withdraw") || x.includes("paid") ||
-      x.includes("spent") || (x.includes("amount") && !x.includes("balance") && !x.includes("received"))
-    );
-    const iCred = nh.findIndex(x =>
-      x.includes("credit") || x.includes("deposit") || x.includes("received")
-    );
-
-    if (iDate >= 0) mDate.value = String(iDate);
-    if (iDesc >= 0) mDesc.value = String(iDesc);
-    if (iDeb >= 0) mDeb.value = String(iDeb);
-    mCred.value = iCred >= 0 ? String(iCred) : "-1";
-  }
-
-  function buildStmtPreview() {
-    const iDate = Number(document.getElementById("mapDate").value);
-    const iDesc = Number(document.getElementById("mapDesc").value);
-    const iDeb = Number(document.getElementById("mapDebit").value);
-    const iCred = Number(document.getElementById("mapCredit").value);
-    const includeCredits = document.getElementById("chkImportCredits").checked;
-
-    const makeTxnKey = (dt, amt, note) => {
-      const normNote = String(note || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 32);
-      return `${String(dt || "").trim()}|${(Number(amt) || 0).toFixed(2)}|${normNote}`;
+    return {
+      checked: true,
+      date: extractDateFromText(clean),
+      amount,
+      mode: detectMode(clean),
+      note: merchant,
+      category: suggestCategory(clean)
     };
-    const expKeys = new Set(state.expenses.map(e => makeTxnKey(e.date, e.amount, e.note)));
-    const incKeys = new Set(state.income.map(i => makeTxnKey(i.date, i.amount, i.note)));
-    const seenExpInFile = new Set();
-    const seenIncInFile = new Set();
-
-    parsedStmtQueue = [];
-    for (let r = stmtHeaderIdx + 1; r < rawStmtRows.length; r++) {
-      const row = rawStmtRows[r];
-      if (!row || !row.length) continue;
-      const dtRaw = row[iDate];
-      if (!dtRaw) continue;
-      const desc = String(row[iDesc] || "").trim().replace(/\s+/g, " ");
-      if (!desc) continue;
-
-      const dateISO = excelSerialToISO(dtRaw);
-      const debVal = iDeb >= 0 ? cleanAmount(row[iDeb]) : 0;
-      const credVal = iCred >= 0 ? cleanAmount(row[iCred]) : 0;
-
-      // Single-column signed amount handling
-      const rawDebStr = iDeb >= 0 ? String(row[iDeb] || "") : "";
-      const isSignedCredit = iCred < 0 && (/\bcr\b/i.test(rawDebStr) || rawDebStr.trim().startsWith("+"));
-
-      if (debVal > 0 && !isSignedCredit) {
-        const key = makeTxnKey(dateISO, debVal, desc);
-        const isDup = expKeys.has(key) || seenExpInFile.has(key);
-        seenExpInFile.add(key);
-        parsedStmtQueue.push({
-          checked: !isDup,
-          isDup,
-          kind: "expense",
-          date: dateISO,
-          amount: debVal,
-          mode: detectMode(desc),
-          note: desc.slice(0, 80),
-          category: suggestCategory(desc)
-        });
-      } else if (includeCredits && (credVal > 0 || (debVal > 0 && isSignedCredit))) {
-        const amt = credVal > 0 ? credVal : debVal;
-        const key = makeTxnKey(dateISO, amt, desc);
-        const isDup = incKeys.has(key) || seenIncInFile.has(key);
-        seenIncInFile.add(key);
-        parsedStmtQueue.push({
-          checked: !isDup,
-          isDup,
-          kind: "income",
-          date: dateISO,
-          amount: amt,
-          mode: "Bank",
-          note: desc.slice(0, 80),
-          category: state.sources.includes("Salary") && /salary/i.test(desc) ? "Salary"
-            : (/refund|reversal/i.test(desc) && state.sources.includes("Refund") ? "Refund"
-            : (state.sources[0] || "Other"))
-        });
-      }
-    }
-    renderStmtPreview();
   }
 
-  function renderStmtPreview() {
-    const wrap = document.getElementById("stmtPreviewWrap");
-    const list = document.getElementById("stmtPreviewList");
-    const meta = document.getElementById("stmtPreviewMeta");
-    if (!parsedStmtQueue.length) {
+  function renderSmsPreview() {
+    const wrap = document.getElementById("smsPreviewWrap");
+    const list = document.getElementById("smsPreviewList");
+    if (!wrap || !list) return;
+    if (!parsedSmsQueue.length) {
       wrap.style.display = "none";
       list.innerHTML = "";
       return;
     }
     wrap.style.display = "block";
-    const selCount = parsedStmtQueue.filter(x => x.checked).length;
-    const dupCount = parsedStmtQueue.filter(x => x.isDup).length;
-    meta.textContent = `${selCount} of ${parsedStmtQueue.length} selected` + (dupCount ? ` • ${dupCount} duplicate${dupCount === 1 ? "" : "s"} skipped` : "");
-
-    const showRows = parsedStmtQueue.slice(0, 150);
-    list.innerHTML = showRows.map((item, idx) => `
-      <div class="parse-row" style="${item.isDup ? "opacity:0.62;" : ""}">
+    list.innerHTML = parsedSmsQueue.map((item, idx) => `
+      <div class="parse-row">
         <div class="parse-row-top">
           <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;cursor:pointer;">
-            <input type="checkbox" ${item.checked ? "checked" : ""} data-stmt-chk="${idx}" style="width:auto;">
-            <span class="pill ${item.kind === "income" ? "pill-green" : "pill-red"}">${item.kind === "income" ? "+" : "-"}${esc(fmtINR(item.amount))}</span>
-            ${item.isDup ? '<span class="pill pill-amber">Duplicate</span>' : ""}
+            <input type="checkbox" ${item.checked ? "checked" : ""} data-sms-chk="${idx}" style="width:auto;">
+            ${esc(fmtINR(item.amount))}
           </label>
           <span class="card-meta">${esc(item.date)}</span>
         </div>
         <div class="parse-row-grid">
-          <input type="text" value="${esc(item.note)}" data-stmt-note="${idx}" aria-label="Description">
-          <select data-stmt-cat="${idx}" aria-label="Category">${(item.kind === "income" ? state.sources : state.categories.map(c => c.name)).map(opt => `<option value="${esc(opt)}" ${opt === item.category ? "selected" : ""}>${esc(opt)}</option>`).join("")}</select>
+          <input type="text" value="${esc(item.note)}" data-sms-note="${idx}" aria-label="Note">
+          <select data-sms-cat="${idx}" aria-label="Category">${state.categories.map(c => `<option value="${esc(c.name)}" ${c.name === item.category ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+        </div>
+        <div class="parse-row-grid">
+          <select data-sms-mode="${idx}" aria-label="Mode">${state.modes.map(m => `<option value="${esc(m)}" ${m === item.mode ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
+          <input type="number" min="0" step="0.01" value="${esc(item.amount)}" data-sms-amt="${idx}" aria-label="Amount">
         </div>
       </div>
-    `).join("") + (parsedStmtQueue.length > 150 ? `<div class="card-meta" style="text-align:center;">Showing first 150 of ${parsedStmtQueue.length} rows (all selected rows will import).</div>` : "");
+    `).join("");
   }
 
   function renderAutomation() {
@@ -2258,318 +2114,61 @@
     }
   }
 
-
-  // ── Offline PDF Statement Parser (multi-line & hex-aware) ──
-  async function inflatePdfBytes(bytes) {
-    if (typeof DecompressionStream !== "function") return null;
-    for (const fmt of ["deflate", "deflate-raw"]) {
-      try {
-        const ds = new DecompressionStream(fmt);
-        const writer = ds.writable.getWriter();
-        writer.write(bytes);
-        writer.close();
-        const ab = await new Response(ds.readable).arrayBuffer();
-        return new Uint8Array(ab);
-      } catch (e) {}
-    }
-    return null;
-  }
-
-  function decodePdfLiteral(s) {
-    return s
-      .replace(/\\([nrtbf()\\])/g, (_, ch) => {
-        if (ch === "n") return "\n";
-        if (ch === "r") return "\r";
-        if (ch === "t") return "\t";
-        return ch;
-      })
-      .replace(/\\([0-7]{1,3})/g, (_, oct) => String.fromCharCode(parseInt(oct, 8)));
-  }
-
-  function decodePdfHex(hexStr) {
-    const clean = hexStr.replace(/[^0-9A-Fa-f]/g, "");
-    if (clean.length < 2) return "";
-    const bytes = [];
-    for (let i = 0; i + 1 < clean.length; i += 2) {
-      bytes.push(parseInt(clean.slice(i, i + 2), 16));
-    }
-    // UTF-16BE detection (common in bank PDFs starting with 00 XX ...)
-    const isWide = bytes.length >= 4 && bytes.length % 2 === 0 && bytes.filter((b, idx) => idx % 2 === 0 && b === 0).length >= bytes.length * 0.35;
-    let out = "";
-    if (isWide) {
-      for (let i = 0; i + 1 < bytes.length; i += 2) {
-        const code = (bytes[i] << 8) | bytes[i + 1];
-        if (code >= 32 && code <= 126) out += String.fromCharCode(code);
-        else if (code === 8377) out += "₹";
-      }
-    } else {
-      for (const b of bytes) {
-        if (b >= 32 && b <= 126) out += String.fromCharCode(b);
-      }
-    }
-    return out;
-  }
-
-  function extractTextFromPdfStream(streamStr) {
-    const out = [];
-    const blocks = streamStr.match(/BT[\s\S]*?ET/g) || [];
-    for (const blk of blocks) {
-      let line = "";
-      const tokenRe = /\((?:\\.|[^\\()])*\)\s*Tj|<[0-9A-Fa-f\s]+>\s*Tj|\[(?:\\.|[^\[\]])*\]\s*TJ|T\*|(?:\s-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+(?:Td|TD|Tm))/g;
-      let m;
-      while ((m = tokenRe.exec(blk)) !== null) {
-        const tok = m[0];
-        if (tok === "T*" || /\b(?:Td|TD|Tm)$/.test(tok)) {
-          if (line.trim()) { out.push(line.trim()); line = ""; }
-        } else if (tok.endsWith("Tj")) {
-          if (tok.startsWith("<")) {
-            line += decodePdfHex(tok.slice(1, tok.indexOf(">")));
-          } else {
-            line += decodePdfLiteral(tok.slice(1, tok.lastIndexOf(")")));
-          }
-        } else if (tok.endsWith("TJ")) {
-          const inner = tok.slice(1, tok.lastIndexOf("]"));
-          const subRe = /\((?:\\.|[^\\()])*\)|<[0-9A-Fa-f\s]+>/g;
-          let sm;
-          while ((sm = subRe.exec(inner)) !== null) {
-            const part = sm[0];
-            if (part.startsWith("<")) line += decodePdfHex(part.slice(1, -1));
-            else line += decodePdfLiteral(part.slice(1, -1));
-          }
-        }
-      }
-      if (line.trim()) out.push(line.trim());
-    }
-    return out;
-  }
-
-  async function parsePdfStatement(arrayBuffer) {
-    const bytes = new Uint8Array(arrayBuffer);
-    const latin = new TextDecoder("latin1").decode(bytes);
-    if (/\/Encrypt\b/.test(latin)) {
-      throw new Error("Password-protected PDF. Unlock it first or upload CSV/Excel.");
-    }
-
-    const lines = [];
-    const streamRe = /stream\r?\n/g;
-    let match;
-    while ((match = streamRe.exec(latin)) !== null) {
-      const start = match.index + match[0].length;
-      const end = latin.indexOf("endstream", start);
-      if (end === -1) break;
-      const dictStart = Math.max(0, latin.lastIndexOf("<<", match.index));
-      const dict = latin.slice(dictStart, match.index);
-      let sliceEnd = end;
-      if (bytes[sliceEnd - 1] === 10) sliceEnd--;
-      if (bytes[sliceEnd - 1] === 13) sliceEnd--;
-      if (sliceEnd <= start) continue;
-
-      let decodedStr = "";
-      if (/\/FlateDecode\b/.test(dict)) {
-        const inf = await inflatePdfBytes(bytes.slice(start, sliceEnd));
-        if (inf) decodedStr = new TextDecoder("latin1").decode(inf);
-      } else if (!/\/DCTDecode|\/JPXDecode|\/CCITTFaxDecode/.test(dict)) {
-        decodedStr = latin.slice(start, sliceEnd);
-      }
-      if (decodedStr && decodedStr.indexOf("BT") !== -1) {
-        const extracted = extractTextFromPdfStream(decodedStr);
-        for (const ln of extracted) {
-          const clean = ln.replace(/\s+/g, " ").trim();
-          if (clean) lines.push(clean);
-        }
-      }
-    }
-
-    if (!lines.length) {
-      throw new Error("No readable text found (scanned image PDF or unsupported compression). Use CSV/Excel instead.");
-    }
-
-    // Broad Indian bank & card date + amount matchers
-    const dateRe = /\b(\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}|\d{1,2}[\s\-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*,?\s*[\s\-]+\d{2,4}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*,?\s+\d{2,4})\b/i;
-    const amtRe = /(?:₹|INR|Rs\.?\s*)?(-?\d{1,3}(?:,\d{2,3})*\.\d{2}|-?\d+\.\d{2})\s*(CR|DR)?\b/ig;
-
-    // Group multi-line table cells (date followed by up to 5 lines until next date)
-    const groups = [];
-    for (let i = 0; i < lines.length; i++) {
-      if (dateRe.test(lines[i])) {
-        const parts = [lines[i]];
-        let j = i + 1;
-        while (j < lines.length && j <= i + 5 && !dateRe.test(lines[j])) {
-          parts.push(lines[j]);
-          j++;
-        }
-        groups.push(parts.join(" "));
-        i = j - 1;
-      }
-    }
-
-    const rows = [["Date", "Description", "Debit", "Credit"]];
-    const skipWords = /\b(opening balance|closing balance|statement period|account summary|total debit|total credit|page \d+ of|brought forward|carried forward)\b/i;
-
-    for (const ln of groups) {
-      if (skipWords.test(ln)) continue;
-      const dm = ln.match(dateRe);
-      if (!dm) continue;
-      const dateStr = dm[1];
-      const amts = [...ln.matchAll(amtRe)].filter(a => {
-        const val = Math.abs(parseFloat(a[1].replace(/,/g, "")));
-        return !isNaN(val) && val > 0;
-      });
-      if (!amts.length) continue;
-
-      const chosen = amts[0];
-      const rawNum = parseFloat(chosen[1].replace(/,/g, ""));
-      const amtStr = Math.abs(rawNum).toFixed(2);
-      const tag = (chosen[2] || "").toUpperCase();
-      const isCredit = tag === "CR" || /\b(credit|salary|refund|reversal|cashback|interest\s+paid|neft\s*cr|imps\s*cr|deposit|by\s+transfer)\b/i.test(ln);
-
-      let desc = ln
-        .replace(dateStr, "")
-        .replace(amtRe, "")
-        .replace(/\b(CR|DR|INR|Rs\.?)\b/ig, "")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (!desc || desc.length < 2) desc = "PDF Statement Transaction";
-      rows.push([dateStr, desc.slice(0, 90), isCredit ? "" : amtStr, isCredit ? amtStr : ""]);
-    }
-
-    if (rows.length < 2) {
-      throw new Error(`Read ${lines.length} text lines from PDF, but no Date + Amount rows matched. This bank PDF may use custom font encoding — please export/upload CSV or Excel.`);
-    }
-    return rows;
-  }
-
-  // Bank Statement Upload Events
-  document.getElementById("btnUploadStmt").addEventListener("click", () => {
-    document.getElementById("stmtFileInput").click();
-  });
-
-  document.getElementById("btnClearStmt").addEventListener("click", () => {
-    rawStmtRows = [];
-    parsedStmtQueue = [];
-    document.getElementById("stmtMapperWrap").style.display = "none";
-    document.getElementById("stmtPreviewWrap").style.display = "none";
-    document.getElementById("btnClearStmt").style.display = "none";
-    document.getElementById("stmtFileInput").value = "";
-  });
-
-  document.getElementById("stmtFileInput").addEventListener("change", async (ev) => {
-    const file = ev.target.files[0];
-    if (!file) return;
-    try {
-      const name = file.name.toLowerCase();
-      let rows = [];
-      if (name.endsWith(".pdf")) {
-        rows = await parsePdfStatement(await file.arrayBuffer());
-      } else if (name.endsWith(".xlsx")) {
-        const sheets = await parseXlsxWorkbook(await file.arrayBuffer());
-        rows = pickBestSheet(sheets);
-      } else if (name.endsWith(".xls") || name.endsWith(".xml")) {
-        const txt = await file.text();
-        if (txt.trim().startsWith("<")) {
-          const sheets = parseSpreadsheetML(txt);
-          rows = pickBestSheet(sheets);
-        } else {
-          rows = parseCsvText(txt);
-        }
-      } else {
-        rows = parseCsvText(await file.text());
-      }
-      if (rows.length < 2) { showToast("No transaction rows found in file"); return; }
-      rawStmtRows = rows;
-      stmtHeaderIdx = findHeaderRowIndex(rows);
-      populateColumnMapper(rows[stmtHeaderIdx] || []);
-      document.getElementById("stmtMapperWrap").style.display = "block";
-      document.getElementById("btnClearStmt").style.display = "inline-flex";
-      buildStmtPreview();
-      showToast(`Loaded ${file.name} (${parsedStmtQueue.length} txns found)`);
-    } catch (err) {
-      showToast("Could not read statement: " + err.message);
-    }
-    ev.target.value = "";
-  });
-
-  document.getElementById("btnRefreshStmtPreview").addEventListener("click", buildStmtPreview);
-  document.getElementById("chkImportCredits").addEventListener("change", buildStmtPreview);
-
-  document.getElementById("btnToggleAllStmt").addEventListener("click", () => {
-    const nonDups = parsedStmtQueue.filter(x => !x.isDup);
-    if (!nonDups.length) {
-      showToast("All transactions are duplicates — none selected");
+  // Event bindings for SMS Quick-Paste
+  document.getElementById("btnParseSms").addEventListener("click", () => {
+    const raw = document.getElementById("smsPasteInput").value || "";
+    const chunks = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    parsedSmsQueue = chunks.map(parseSingleSmsLine).filter(Boolean);
+    if (!parsedSmsQueue.length) {
+      showToast("No debit amount found (use Rs. / INR / ₹)");
+      renderSmsPreview();
       return;
     }
-    const allChecked = nonDups.every(x => x.checked);
-    nonDups.forEach(x => { x.checked = !allChecked; });
-    renderStmtPreview();
+    renderSmsPreview();
+    showToast(`Found ${parsedSmsQueue.length} expense${parsedSmsQueue.length === 1 ? "" : "s"}`);
   });
 
-  document.getElementById("stmtPreviewList").addEventListener("change", (ev) => {
+  document.getElementById("btnClearSms").addEventListener("click", () => {
+    document.getElementById("smsPasteInput").value = "";
+    parsedSmsQueue = [];
+    renderSmsPreview();
+  });
+
+  document.getElementById("smsPreviewList").addEventListener("change", (ev) => {
     const t = ev.target;
-    if (t.hasAttribute("data-stmt-chk")) {
-      parsedStmtQueue[Number(t.getAttribute("data-stmt-chk"))].checked = t.checked;
-      const selCount = parsedStmtQueue.filter(x => x.checked).length;
-      document.getElementById("stmtPreviewMeta").textContent = `${selCount} of ${parsedStmtQueue.length} selected`;
-    }
-    if (t.hasAttribute("data-stmt-cat")) parsedStmtQueue[Number(t.getAttribute("data-stmt-cat"))].category = t.value;
+    if (t.hasAttribute("data-sms-chk")) parsedSmsQueue[Number(t.getAttribute("data-sms-chk"))].checked = t.checked;
+    if (t.hasAttribute("data-sms-cat")) parsedSmsQueue[Number(t.getAttribute("data-sms-cat"))].category = t.value;
+    if (t.hasAttribute("data-sms-mode")) parsedSmsQueue[Number(t.getAttribute("data-sms-mode"))].mode = t.value;
   });
-  document.getElementById("stmtPreviewList").addEventListener("input", (ev) => {
+  document.getElementById("smsPreviewList").addEventListener("input", (ev) => {
     const t = ev.target;
-    if (t.hasAttribute("data-stmt-note")) parsedStmtQueue[Number(t.getAttribute("data-stmt-note"))].note = t.value;
+    if (t.hasAttribute("data-sms-note")) parsedSmsQueue[Number(t.getAttribute("data-sms-note"))].note = t.value;
+    if (t.hasAttribute("data-sms-amt")) parsedSmsQueue[Number(t.getAttribute("data-sms-amt"))].amount = Number(t.value) || 0;
   });
 
-  document.getElementById("btnImportStmt").addEventListener("click", () => {
-    const selected = parsedStmtQueue.filter(x => x.checked && x.amount > 0);
-    if (!selected.length) { showToast("Select at least 1 transaction"); return; }
-    const makeTxnKey = (dt, amt, note) => {
-      const normNote = String(note || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 32);
-      return `${String(dt || "").trim()}|${(Number(amt) || 0).toFixed(2)}|${normNote}`;
-    };
-    const existingExp = new Set(state.expenses.map(e => makeTxnKey(e.date, e.amount, e.note)));
-    const existingInc = new Set(state.income.map(i => makeTxnKey(i.date, i.amount, i.note)));
-
-    let eCnt = 0, iCnt = 0, dupSkipped = 0;
+  document.getElementById("btnSaveParsedSms").addEventListener("click", () => {
+    const selected = parsedSmsQueue.filter(x => x.checked && x.amount > 0);
+    if (!selected.length) { showToast("Select at least 1 valid entry"); return; }
     selected.forEach(s => {
-      const cleanNote = (s.note || "").trim();
-      const key = makeTxnKey(s.date || todayStr(), s.amount, cleanNote);
-      if (s.kind === "income") {
-        if (existingInc.has(key)) { dupSkipped++; return; }
-        existingInc.add(key);
-        state.income.push({
-          id: uid("in"),
-          date: s.date || todayStr(),
-          source: s.category,
-          amount: s.amount,
-          note: cleanNote,
-          isExample: false
-        });
-        iCnt++;
-      } else {
-        if (existingExp.has(key)) { dupSkipped++; return; }
-        existingExp.add(key);
-        state.expenses.push({
-          id: uid("ex"),
-          date: s.date || todayStr(),
-          category: s.category,
-          amount: s.amount,
-          mode: s.mode || "Bank",
-          note: cleanNote,
-          isExample: false
-        });
-        eCnt++;
-      }
+      state.expenses.push({
+        id: uid("ex"),
+        date: s.date || todayStr(),
+        category: s.category,
+        amount: s.amount,
+        mode: s.mode,
+        note: s.note.trim(),
+        isExample: false
+      });
     });
-    rawStmtRows = [];
-    parsedStmtQueue = [];
-    document.getElementById("stmtMapperWrap").style.display = "none";
-    document.getElementById("stmtPreviewWrap").style.display = "none";
-    document.getElementById("btnClearStmt").style.display = "none";
+    parsedSmsQueue = [];
+    document.getElementById("smsPasteInput").value = "";
+    renderSmsPreview();
     saveState();
     renderAll();
-    const dupMsg = dupSkipped ? ` • ${dupSkipped} duplicate${dupSkipped === 1 ? "" : "s"} ignored` : "";
-    showToast(`Imported ${eCnt} expenses & ${iCnt} income${dupMsg}`);
+    showToast(`Saved ${selected.length} expense${selected.length === 1 ? "" : "s"} automatically`);
   });
 
-    // Auto-suggest category live while typing manual Expense Note
+  // Auto-suggest category live while typing manual Expense Note
   document.getElementById("expNote").addEventListener("input", (ev) => {
     if (document.getElementById("expEditId").value) return;
     const text = ev.target.value || "";
@@ -2730,8 +2329,8 @@
  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
 <Styles>
  <Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
- <Style ss:ID="Banner"><Font ss:Bold="1" ss:Size="14" ss:Color="#FFFFFF"/><Interior ss:Color="#1B4D4E" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/></Style>
- <Style ss:ID="Hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#2E7475" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/></Style>
+ <Style ss:ID="Banner"><Font ss:Bold="1" ss:Size="14" ss:Color="#FFFFFF"/><Interior ss:Color="#0284C7" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/></Style>
+ <Style ss:ID="Hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0EA5E9" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/></Style>
  <Style ss:ID="Total"><Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/></Style>
  <Style ss:ID="Cur"><NumberFormat ss:Format="&quot;₹&quot;#,##0;(&quot;₹&quot;#,##0);&quot;-&quot;"/></Style>
  <Style ss:ID="CurTot"><Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/><NumberFormat ss:Format="&quot;₹&quot;#,##0;(&quot;₹&quot;#,##0);&quot;-&quot;"/></Style>
@@ -4006,7 +3605,7 @@
 
   function closeSetupWizard() {
     document.getElementById("setupSheetBackdrop").classList.remove("open");
-    try { localStorage.setItem("budget_sheet_onboarded_v1", "1"); } catch (e) {}
+    try { localStorage.setItem("budget_sheet_onboarded_sms_v1", "1"); } catch (e) {}
   }
 
   document.getElementById("btnWizardNewSheet").addEventListener("click", async () => {
