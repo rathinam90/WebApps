@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Expenses &amp; Budget Apps</title>
+<meta name="theme-color" content="#F8FAFC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budget Apps">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #F8FAFC;
+    color: #0F172A;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 28px 16px 48px;
+  }
+  header {
+    margin-bottom: 22px;
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0F172A;
+  }
+  header p {
+    margin: 0;
+    font-size: 14px;
+    color: #475569;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #64748B;
+    margin: 22px 0 10px 2px;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 16px;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.05), 0 4px 12px rgba(15,23,42,0.03);
+    transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .card:active { transform: scale(0.99); }
+  .card:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.07);
+  }
+  .badge-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+    letter-spacing: 0.02em;
+  }
+  .teal { background: #1B4D4E; color: #FFFFFF; }
+  .sky { background: #E0F2FE; color: #0369A1; border: 1.5px solid #BAE6FD; }
+  .green { background: #DCFCE7; color: #166534; border: 1.5px solid #BBF7D0; }
+  .slate { background: #F1F5F9; color: #334155; border: 1.5px solid #CBD5E1; }
+
+  .card-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .pill-teal { background: #EAF3F3; color: #1B4D4E; }
+  .pill-sky { background: #E0F2FE; color: #0369A1; }
+  .pill-green { background: #DCFCE7; color: #166534; }
+  .card-desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .card-file {
+    margin-top: 5px;
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #64748B;
+    word-break: break-all;
+  }
+  .arrow {
+    font-size: 18px;
+    color: #94A3B8;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .file-tree {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .file-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #F1F5F9;
+    gap: 10px;
+  }
+  .file-row:last-child { border-bottom: none; }
+  .file-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #0F172A;
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .file-name:hover { color: #0284C7; text-decoration: underline; }
+  .file-tag {
+    font-size: 11px;
+    color: #64748B;
+    white-space: nowrap;
+  }
+  footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 12px;
+    color: #64748B;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Expenses &amp; Budget Apps</h1>
+      <p>Choose an offline tracker or spreadsheet below. All app data stays privately on your device.</p>
+    </header>
+
+    <div class="section-label">Apps</div>
+    <div class="grid">
+      <a class="card" href="./Expense_and_Budget_App.html">
+        <div class="badge-icon teal">CSV</div>
+        <div class="card-body">
+          <div class="card-title">
+            Statement Upload Edition
+            <span class="pill pill-teal">Deep Teal</span>
+          </div>
+          <p class="card-desc">Bank &amp; card statement upload (.xlsx, .xls, .csv, .pdf), duplicate protection, smart auto-categorization, receipt attachments, Overview date range &amp; blaster animation.</p>
+          <div class="card-file">Expense_and_Budget_App.html</div>
+        </div>
+        <span class="arrow">&#8250;</span>
+      </a>
+
+      <a class="card" href="./Expense_and_Budget_App_SMS.html">
+        <div class="badge-icon sky">SMS</div>
+        <div class="card-body">
+          <div class="card-title">
+            SMS Quick-Paste Edition
+            <span class="pill pill-sky">Light Theme</span>
+          </div>
+          <p class="card-desc">Clean light sky-blue theme with SMS Quick-Paste, receipt attachments, smart auto-categorization, Overview date range, recurring bills &amp; isolated local storage.</p>
+          <div class="card-file">Expense_and_Budget_App_SMS.html</div>
+        </div>
+        <span class="arrow">&#8250;</span>
+      </a>
+    </div>
+
+    <div class="section-label">Spreadsheets &amp; Cloud</div>
+    <div class="grid">
+      <a class="card" href="./Expense_and_Budget_Tracker.xlsx" download>
+        <div class="badge-icon green">XLS</div>
+        <div class="card-body">
+          <div class="card-title">
+            Excel Starter Workbook
+            <span class="pill pill-green">Offline</span>
+          </div>
+          <p class="card-desc">Multi-tab workbook with formulas, Overview KPIs, and charts.</p>
+          <div class="card-file">Expense_and_Budget_Tracker.xlsx</div>
+        </div>
+        <span class="arrow">&#8250;</span>
+      </a>
+
+      <a class="card" href="https://docs.google.com/spreadsheets/d/1ogrtq3McidBwGtWCiMTn9APaYzza_PRhinuwPOqhOek/edit" target="_blank" rel="noopener">
+        <div class="badge-icon slate">GS</div>
+        <div class="card-body">
+          <div class="card-title">Google Sheets Tracker</div>
+          <p class="card-desc">Cloud-synced tracker for Google Sheets app on iPhone &amp; desktop.</p>
+          <div class="card-file">docs.google.com</div>
+        </div>
+        <span class="arrow">&#8250;</span>
+      </a>
+    </div>
+
+    <div class="section-label">Repository Files</div>
+    <div class="file-tree">
+      <div class="file-row">
+        <a class="file-name" href="./index.html">index.html</a>
+        <span class="file-tag">Landing Page</span>
+      </div>
+      <div class="file-row">
+        <a class="file-name" href="./Expense_and_Budget_App.html">Expense_and_Budget_App.html</a>
+        <span class="file-tag">Statement App</span>
+      </div>
+      <div class="file-row">
+        <a class="file-name" href="./Expense_and_Budget_App_SMS.html">Expense_and_Budget_App_SMS.html</a>
+        <span class="file-tag">SMS App</span>
+      </div>
+      <div class="file-row">
+        <a class="file-name" href="./Expense_and_Budget_Tracker.xlsx" download>Expense_and_Budget_Tracker.xlsx</a>
+        <span class="file-tag">Excel File</span>
+      </div>
+    </div>
+
+    <footer>
+      On iPhone Safari: open any app above, tap <b>Share &rarr; Add to Home Screen</b> for full-screen offline use.
+    </footer>
+  </div>
+</body>
+</html>
