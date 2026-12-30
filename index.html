@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Expenses &amp; Budget Apps</title>
-<meta name="theme-color" content="#F8FAFC">
+<meta name="theme-color" content="#1E293B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Budget Apps">
 <style>
@@ -16,25 +16,35 @@
     color: #0F172A;
     line-height: 1.45;
   }
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: linear-gradient(135deg, #1E293B 0%, #0F766E 100%);
+    color: #FFFFFF;
+    padding: 16px 18px;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.14);
+  }
+  .app-header-inner {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .app-header h1 {
+    margin: 0 0 3px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+  }
+  .app-header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #CCFBF1;
+  }
   .wrap {
     max-width: 680px;
     margin: 0 auto;
-    padding: 28px 16px 48px;
-  }
-  header {
-    margin-bottom: 22px;
-  }
-  header h1 {
-    margin: 0 0 6px;
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #0F172A;
-  }
-  header p {
-    margin: 0;
-    font-size: 14px;
-    color: #475569;
+    padding: 18px 16px 48px;
   }
   .section-label {
     font-size: 11px;
@@ -166,11 +176,13 @@
 </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
+  <header class="app-header">
+    <div class="app-header-inner">
       <h1>Expenses &amp; Budget Apps</h1>
-      <p>Choose an offline tracker or spreadsheet below. All app data stays privately on your device.</p>
-    </header>
+      <p>Offline trackers &amp; spreadsheets • All data stays privately on your device</p>
+    </div>
+  </header>
+  <div class="wrap">
 
     <div class="section-label">Apps</div>
     <div class="grid">
@@ -178,7 +190,7 @@
         <div class="badge-icon teal">CSV</div>
         <div class="card-body">
           <div class="card-title">
-            Statement Upload Edition
+            Statement Budget App
             <span class="pill pill-teal">Deep Teal</span>
           </div>
           <p class="card-desc">Bank &amp; card statement upload (.xlsx, .xls, .csv, .pdf), duplicate protection, smart auto-categorization, receipt attachments, Overview date range &amp; blaster animation.</p>
@@ -191,7 +203,7 @@
         <div class="badge-icon sky">SMS</div>
         <div class="card-body">
           <div class="card-title">
-            SMS Quick-Paste Edition
+            Manual Budget App
             <span class="pill pill-sky">Light Theme</span>
           </div>
           <p class="card-desc">Clean light sky-blue theme with SMS Quick-Paste, receipt attachments, smart auto-categorization, Overview date range, recurring bills &amp; isolated local storage.</p>

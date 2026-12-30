@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Expenses &amp; Budget Tracker — Offline</title>
+<title>Statement Budget App — Offline</title>
 <meta name="theme-color" content="#1B4D4E">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Budget App">
+<meta name="apple-mobile-web-app-title" content="Stmt Budget">
 <style>
   :root {
     --primary: #1B4D4E;
@@ -374,7 +374,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <h1>Expenses &amp; Budget Tracker</h1>
+      <h1>Statement Budget App</h1>
       <div class="brand-sub"><span class="offline-dot"></span> 100% Offline • Auto-saved locally • Seeded for Excel</div>
     </div>
     <div class="top-actions">
@@ -610,6 +610,18 @@
         <h2 class="card-title">Logged Expenses</h2>
         <span class="card-meta" id="expFilteredMeta"></span>
       </div>
+      <div class="chips" id="expRangeChips" style="margin-bottom:8px;">
+        <button type="button" class="chip active" data-exp-range="all">All Time</button>
+        <button type="button" class="chip" data-exp-range="this_month">This Month</button>
+        <button type="button" class="chip" data-exp-range="last_month">Last Month</button>
+        <button type="button" class="chip" data-exp-range="last_7">Last 7 Days</button>
+        <button type="button" class="chip" data-exp-range="last_30">Last 30 Days</button>
+        <button type="button" class="chip" data-exp-range="this_year">This Year</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="field"><label for="expDateFrom">From</label><input type="date" id="expDateFrom"></div>
+        <div class="field"><label for="expDateTo">To</label><input type="date" id="expDateTo"></div>
+      </div>
       <div class="field" style="margin-bottom:10px;">
         <input type="search" id="expSearch" placeholder="Search notes, category, mode...">
       </div>
@@ -663,6 +675,18 @@
       <div class="card-head">
         <h2 class="card-title">Logged Income</h2>
         <span class="card-meta" id="incFilteredMeta"></span>
+      </div>
+      <div class="chips" id="incRangeChips" style="margin-bottom:8px;">
+        <button type="button" class="chip active" data-inc-range="all">All Time</button>
+        <button type="button" class="chip" data-inc-range="this_month">This Month</button>
+        <button type="button" class="chip" data-inc-range="last_month">Last Month</button>
+        <button type="button" class="chip" data-inc-range="last_7">Last 7 Days</button>
+        <button type="button" class="chip" data-inc-range="last_30">Last 30 Days</button>
+        <button type="button" class="chip" data-inc-range="this_year">This Year</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="field"><label for="incDateFrom">From</label><input type="date" id="incDateFrom"></div>
+        <div class="field"><label for="incDateTo">To</label><input type="date" id="incDateTo"></div>
       </div>
       <div class="tx-list" id="incList"></div>
     </div>
@@ -1462,7 +1486,7 @@
     let from = "", to = "";
     if (preset === "this_month") {
       from = toISO(new Date(now.getFullYear(), now.getMonth(), 1));
-      to = toISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      to = toISO(new Date(now.getFullYear(), now.getMonth() + 1, 0)); if (to > toISO(now)) to = toISO(now);
     } else if (preset === "last_month") {
       from = toISO(new Date(now.getFullYear(), now.getMonth() - 1, 1));
       to = toISO(new Date(now.getFullYear(), now.getMonth(), 0));
@@ -1476,7 +1500,7 @@
       to = toISO(now);
     } else if (preset === "this_year") {
       from = `${now.getFullYear()}-01-01`;
-      to = `${now.getFullYear()}-12-31`;
+      to = toISO(now);
     }
     ovDateFrom = from;
     ovDateTo = to;
@@ -1543,6 +1567,116 @@
     ovRangePreset = (!ovDateFrom && !ovDateTo) ? "all" : "custom";
     updateOvRangeUI();
     renderAll();
+  });
+
+  // ── Logged Expenses & Income Date Ranges + Disable Future Dates ──
+  let expRangePreset = "all", expDateFrom = "", expDateTo = "";
+  let incRangePreset = "all", incDateFrom = "", incDateTo = "";
+
+  function computePresetRange(preset) {
+    const now = new Date();
+    const todayIso = toISO(now);
+    let from = "", to = "";
+    if (preset === "this_month") {
+      from = toISO(new Date(now.getFullYear(), now.getMonth(), 1));
+      to = toISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    } else if (preset === "last_month") {
+      from = toISO(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+      to = toISO(new Date(now.getFullYear(), now.getMonth(), 0));
+    } else if (preset === "last_7") {
+      from = toISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+      to = todayIso;
+    } else if (preset === "last_30") {
+      from = toISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29));
+      to = todayIso;
+    } else if (preset === "this_year") {
+      from = `${now.getFullYear()}-01-01`;
+      to = todayIso;
+    }
+    if (to && to > todayIso) to = todayIso;
+    return { from, to };
+  }
+
+  function enforceNoFutureDates() {
+    const maxD = todayStr();
+    document.querySelectorAll('input[type="date"]').forEach(inp => {
+      inp.setAttribute("max", maxD);
+      if (inp.value && inp.value > maxD) inp.value = maxD;
+    });
+  }
+  enforceNoFutureDates();
+  document.addEventListener("change", (ev) => {
+    const t = ev.target;
+    if (t && t.tagName === "INPUT" && t.type === "date") {
+      const maxD = todayStr();
+      t.setAttribute("max", maxD);
+      if (t.value && t.value > maxD) {
+        t.value = maxD;
+        showToast("Future dates are disabled");
+      }
+    }
+  }, true);
+
+  function updateSectionRangeUI(prefix, preset) {
+    document.querySelectorAll(`[data-${prefix}-range]`).forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute(`data-${prefix}-range`) === preset);
+    });
+  }
+
+  document.getElementById("expRangeChips").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-exp-range]");
+    if (!btn) return;
+    expRangePreset = btn.getAttribute("data-exp-range");
+    const r = computePresetRange(expRangePreset);
+    expDateFrom = r.from; expDateTo = r.to;
+    document.getElementById("expDateFrom").value = expDateFrom;
+    document.getElementById("expDateTo").value = expDateTo;
+    updateSectionRangeUI("exp", expRangePreset);
+    renderExpenses(computeMetrics());
+  });
+  document.getElementById("expDateFrom").addEventListener("change", (ev) => {
+    const maxD = todayStr();
+    if (ev.target.value && ev.target.value > maxD) ev.target.value = maxD;
+    expDateFrom = ev.target.value || "";
+    expRangePreset = (!expDateFrom && !expDateTo) ? "all" : "custom";
+    updateSectionRangeUI("exp", expRangePreset);
+    renderExpenses(computeMetrics());
+  });
+  document.getElementById("expDateTo").addEventListener("change", (ev) => {
+    const maxD = todayStr();
+    if (ev.target.value && ev.target.value > maxD) ev.target.value = maxD;
+    expDateTo = ev.target.value || "";
+    expRangePreset = (!expDateFrom && !expDateTo) ? "all" : "custom";
+    updateSectionRangeUI("exp", expRangePreset);
+    renderExpenses(computeMetrics());
+  });
+
+  document.getElementById("incRangeChips").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-inc-range]");
+    if (!btn) return;
+    incRangePreset = btn.getAttribute("data-inc-range");
+    const r = computePresetRange(incRangePreset);
+    incDateFrom = r.from; incDateTo = r.to;
+    document.getElementById("incDateFrom").value = incDateFrom;
+    document.getElementById("incDateTo").value = incDateTo;
+    updateSectionRangeUI("inc", incRangePreset);
+    renderIncome(computeMetrics());
+  });
+  document.getElementById("incDateFrom").addEventListener("change", (ev) => {
+    const maxD = todayStr();
+    if (ev.target.value && ev.target.value > maxD) ev.target.value = maxD;
+    incDateFrom = ev.target.value || "";
+    incRangePreset = (!incDateFrom && !incDateTo) ? "all" : "custom";
+    updateSectionRangeUI("inc", incRangePreset);
+    renderIncome(computeMetrics());
+  });
+  document.getElementById("incDateTo").addEventListener("change", (ev) => {
+    const maxD = todayStr();
+    if (ev.target.value && ev.target.value > maxD) ev.target.value = maxD;
+    incDateTo = ev.target.value || "";
+    incRangePreset = (!incDateFrom && !incDateTo) ? "all" : "custom";
+    updateSectionRangeUI("inc", incRangePreset);
+    renderIncome(computeMetrics());
   });
 
   function computeMetrics(range) {
@@ -1785,7 +1919,7 @@
     ).join("");
 
     const q = (document.getElementById("expSearch").value || "").trim().toLowerCase();
-    const filtered = state.expenses
+    const filtered = filterByRange(state.expenses, { from: expDateFrom, to: expDateTo })
       .filter(e => expFilterCat === "ALL" || e.category === expFilterCat)
       .filter(e => !q || (e.note + " " + e.category + " " + e.mode + " " + e.date).toLowerCase().includes(q))
       .sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -1821,13 +1955,20 @@
   }
 
   function renderIncome(m) {
-    document.getElementById("incSummaryMeta").textContent = `${state.income.length} entries • ${fmtINR(m.totalIncome)}`;
+    const rangedInc = filterByRange(state.income, { from: incDateFrom, to: incDateTo });
+    const rangedTotal = rangedInc.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    const rangedSourceStats = state.sources.map(src => {
+      const sum = rangedInc.filter(i => i.source === src).reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      return { label: src, value: sum };
+    });
+    document.getElementById("incSummaryMeta").textContent = `${rangedInc.length} entr${rangedInc.length === 1 ? "y" : "ies"} • ${fmtINR(rangedTotal)}`;
     document.getElementById("chartIncomeSource").innerHTML = buildHorizontalSimpleBarSVG(
-      m.sourceStats.map(s => ({ label: s.source, value: s.earned })), "#16A34A"
+      rangedSourceStats, "#16A34A"
     );
 
-    const sorted = [...state.income].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    document.getElementById("incFilteredMeta").textContent = `${sorted.length} entries`;
+    const sorted = [...filterByRange(state.income, { from: incDateFrom, to: incDateTo })].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const incShownSum = sorted.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    document.getElementById("incFilteredMeta").textContent = `${sorted.length} shown • ${fmtINR(incShownSum)}`;
     const maxAmt = Math.max(1, ...sorted.map(i => Number(i.amount) || 0));
 
     if (!sorted.length) {
