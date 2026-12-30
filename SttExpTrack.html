@@ -811,6 +811,26 @@
             Auto-write every new entry &amp; edit back to linked Excel file
           </label>
         </div>
+        <div style="margin-top:8px;padding:8px 10px;border:1px solid var(--border-light);border-radius:var(--radius-sm);background:#fff;">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">What to Sync</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px 14px;font-size:12.5px;">
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:700;">
+              <input type="checkbox" id="syncSelAll" checked style="width:auto;"> All
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="syncSelExp" checked style="width:auto;"> Expenses
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="syncSelInc" checked style="width:auto;"> Income
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="syncSelSetup" checked style="width:auto;"> Budgets / Setup
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="syncSelRules" checked style="width:auto;"> Rules
+            </label>
+          </div>
+        </div>
         <div class="sync-controls">
           <div class="field">
             <label for="syncMode">Sync Mode</label>
@@ -924,7 +944,7 @@
     <h3 id="modalTitle">Confirm Action</h3>
     <p id="modalMsg"></p>
     <div class="btn-row" style="justify-content:flex-end;">
-      <button type="button" class="btn btn-secondary btn-sm" id="modalCancel">Cancel</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="modalCancel">No</button>
       <button type="button" class="btn btn-danger btn-sm" id="modalConfirm">Confirm</button>
     </div>
   </div>
@@ -2092,9 +2112,34 @@
   ];
 
   function suggestCategory(text) {
-    const raw = String(text || "").toLowerCase().replace(/[^a-z0-9.&\s'-]+/g, " ").replace(/\s+/g, " ").trim();
+    const lowerRaw = String(text || "").toLowerCase();
+    const normSpace = lowerRaw.replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+    const compact = lowerRaw.replace(/[^a-z0-9]+/g, "");
     const catNames = state.categories.map(c => c.name);
-    const hasCat = (name) => catNames.find(c => c.toLowerCase() === name.toLowerCase());
+    const hasCat = (name) => catNames.find(c => c.toLowerCase().trim() === String(name || "").toLowerCase().trim());
+
+    const matchesKw = (kwInput) => {
+      const kwLow = String(kwInput || "").toLowerCase().trim();
+      if (!kwLow) return false;
+      const kwNorm = kwLow.replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+      const kwCompact = kwLow.replace(/[^a-z0-9]+/g, "");
+      if (lowerRaw.includes(kwLow)) {
+        if (kwLow.length <= 3 && !/[^a-z0-9]/.test(kwLow)) {
+          const wb = new RegExp(`\\b${kwLow.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+          return wb.test(normSpace);
+        }
+        return true;
+      }
+      if (kwNorm && kwNorm.length >= 3 && normSpace.includes(kwNorm)) {
+        if (kwNorm.length <= 3) {
+          const wb = new RegExp(`\\b${kwNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+          return wb.test(normSpace);
+        }
+        return true;
+      }
+      if (kwCompact && kwCompact.length >= 4 && compact.includes(kwCompact)) return true;
+      return false;
+    };
 
     // 1. User's custom rules first (longest keyword wins for specificity)
     const userRules = (Array.isArray(state.rules) ? state.rules : [])
@@ -2102,8 +2147,7 @@
       .slice()
       .sort((a, b) => String(b.keyword).length - String(a.keyword).length);
     for (const r of userRules) {
-      const kw = String(r.keyword).toLowerCase().trim();
-      if (kw && raw.includes(kw)) {
+      if (matchesKw(r.keyword)) {
         const matchCat = hasCat(r.category);
         if (matchCat) return matchCat;
       }
@@ -2116,12 +2160,7 @@
       const validCat = hasCat(catName);
       if (!validCat) continue;
       for (const kw of kws) {
-        if (kw.length > bestLen && raw.includes(kw)) {
-          // Guard short words (<=3 chars) with word boundary so e.g. "emi" doesn't match "premium"
-          if (kw.length <= 3) {
-            const wb = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
-            if (!wb.test(raw)) continue;
-          }
+        if (kw.length > bestLen && matchesKw(kw)) {
           bestCat = validCat;
           bestLen = kw.length;
         }
@@ -2129,7 +2168,7 @@
     }
     if (bestCat) return bestCat;
 
-    // 3. Safe fallback: Miscellaneous (never wrongly default to Housing / Rent!)
+    // 3. Safe fallback: Miscellaneous
     return hasCat("Miscellaneous") || hasCat("Other") || (catNames.length ? catNames[catNames.length - 1] : "Miscellaneous");
   }
 
@@ -2715,10 +2754,12 @@
     if (document.getElementById("expEditId").value) return;
     const text = ev.target.value || "";
     if (text.length < 3) return;
-    const low = text.toLowerCase();
-    const match = (state.rules || []).find(r => r.keyword && low.includes(r.keyword.toLowerCase()));
-    if (match && state.categories.some(c => c.name === match.category)) {
-      document.getElementById("expCat").value = match.category;
+    const suggested = suggestCategory(text);
+    if (suggested && state.categories.some(c => c.name === suggested)) {
+      const hasMisc = state.categories.some(c => c.name.toLowerCase() === "miscellaneous" || c.name.toLowerCase() === "other");
+      if (!hasMisc || (suggested.toLowerCase() !== "miscellaneous" && suggested.toLowerCase() !== "other")) {
+        document.getElementById("expCat").value = suggested;
+      }
     }
   });
 
@@ -2740,10 +2781,15 @@
   document.getElementById("setupRecList").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-del-rec]");
     if (!btn) return;
-    state.recurring.splice(Number(btn.getAttribute("data-del-rec")), 1);
-    saveState();
-    renderAll();
-    showToast("Recurring bill removed");
+    const rIdx = Number(btn.getAttribute("data-del-rec"));
+    const rItem = state.recurring[rIdx];
+    const rLabel = rItem ? `"${rItem.name}" (${fmtINR(rItem.amount)})` : "this recurring bill";
+    openModal("Delete Recurring Bill?", `Do you want to delete ${rLabel}?`, "Yes, Delete", () => {
+      state.recurring.splice(rIdx, 1);
+      saveState();
+      renderAll();
+      showToast("Recurring bill removed");
+    });
   });
   document.getElementById("btnPostAllRec").addEventListener("click", () => {
     if (!state.recurring.length) { showToast("Add recurring bills in Setup first"); return; }
@@ -2778,9 +2824,15 @@
   document.getElementById("setupRuleList").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-del-rule]");
     if (!btn) return;
-    state.rules.splice(Number(btn.getAttribute("data-del-rule")), 1);
-    saveState();
-    renderAll();
+    const rlIdx = Number(btn.getAttribute("data-del-rule"));
+    const rlItem = state.rules[rlIdx];
+    const rlLabel = rlItem ? `"${rlItem.keyword} → ${rlItem.category}"` : "this rule";
+    openModal("Delete Rule?", `Do you want to delete ${rlLabel}?`, "Yes, Delete", () => {
+      state.rules.splice(rlIdx, 1);
+      saveState();
+      renderAll();
+      showToast("Rule removed");
+    });
   });
 
   // ── Downloads / Offline Excel SpreadsheetML Export ──
@@ -2966,6 +3018,15 @@
     (data.categories || []).forEach(c => {
       out.push(row(["Budget", c.name, c.budget === "" ? 0 : (Number(c.budget) || 0)]));
     });
+    if (Array.isArray(data.rules) && data.rules.length) {
+      out.push("");
+      out.push(row(["RULES", "Keyword", "Category"]));
+      data.rules.forEach(r => {
+        if (r && r.keyword && r.category) {
+          out.push(row(["Rule", r.keyword, r.category]));
+        }
+      });
+    }
     return "\uFEFF" + out.join("\r\n");
   }
 
@@ -3023,7 +3084,7 @@
   document.getElementById("btnShareExport").addEventListener("click", async () => {
     if (!pendingExportFile) return;
     try {
-      await navigator.share({ files: [pendingExportFile], title: pendingExportFile.name });
+      await navigator.share({ files: [pendingExportFile] });
       showToast("Shared / saved file");
     } catch (e) {}
   });
@@ -3079,12 +3140,14 @@
   });
 
   document.getElementById("btnClearExamples").addEventListener("click", () => {
-    state.expenses = state.expenses.filter(e => !e.isExample);
-    state.income = state.income.filter(i => !i.isExample);
-    state.examplesCleared = true;
-    saveState();
-    renderAll();
-    showToast("Example rows cleared");
+    openModal("Clear Example Rows?", "Do you want to delete the starter [Example] rows?", "Yes, Delete", () => {
+      state.expenses = state.expenses.filter(e => !e.isExample);
+      state.income = state.income.filter(i => !i.isExample);
+      state.examplesCleared = true;
+      saveState();
+      renderAll();
+      showToast("Example rows cleared");
+    });
   });
 
   document.getElementById("btnResetAll").addEventListener("click", () => {
@@ -3161,9 +3224,12 @@
     ev.target.value = "";
   });
   document.getElementById("btnRemoveReceipt").addEventListener("click", () => {
-    pendingReceiptData = null;
-    pendingReceiptName = "";
-    updateReceiptPreview();
+    openModal("Remove Attachment?", "Do you want to remove this attached bill / screenshot?", "Yes, Delete", () => {
+      pendingReceiptData = null;
+      pendingReceiptName = "";
+      updateReceiptPreview();
+      showToast("Attachment removed");
+    });
   });
   document.getElementById("btnCloseReceiptViewer").addEventListener("click", () => {
     document.getElementById("receiptViewerBackdrop").classList.remove("open");
@@ -3254,10 +3320,14 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (delBtn) {
       const id = delBtn.getAttribute("data-del-exp");
-      state.expenses = state.expenses.filter(x => x.id !== id);
-      saveState();
-      renderAll();
-      showToast("Expense deleted");
+      const item = state.expenses.find(x => x.id === id);
+      const label = item ? `${item.category} (${fmtINR(item.amount)} on ${item.date})` : "this expense";
+      openModal("Delete Expense?", `Do you want to delete ${label}?`, "Yes, Delete", () => {
+        state.expenses = state.expenses.filter(x => x.id !== id);
+        saveState();
+        renderAll();
+        showToast("Expense deleted");
+      });
     }
   });
 
@@ -3315,10 +3385,14 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (delBtn) {
       const id = delBtn.getAttribute("data-del-inc");
-      state.income = state.income.filter(x => x.id !== id);
-      saveState();
-      renderAll();
-      showToast("Income deleted");
+      const item = state.income.find(x => x.id === id);
+      const label = item ? `${item.source} (${fmtINR(item.amount)} on ${item.date})` : "this income entry";
+      openModal("Delete Income?", `Do you want to delete ${label}?`, "Yes, Delete", () => {
+        state.income = state.income.filter(x => x.id !== id);
+        saveState();
+        renderAll();
+        showToast("Income deleted");
+      });
     }
   });
 
@@ -3354,10 +3428,13 @@
     if (!btn) return;
     const idx = Number(btn.getAttribute("data-del-cat-idx"));
     if (state.categories.length <= 1) { showToast("Keep at least 1 category"); return; }
-    state.categories.splice(idx, 1);
-    saveState();
-    renderAll();
-    showToast("Category removed");
+    const catName = state.categories[idx] ? state.categories[idx].name : "this category";
+    openModal("Delete Category?", `Do you want to delete "${catName}"?`, "Yes, Delete", () => {
+      state.categories.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast("Category removed");
+    });
   });
 
   document.getElementById("btnAddCat").addEventListener("click", () => {
@@ -3386,9 +3463,14 @@
     const btn = ev.target.closest("[data-del-mode-idx]");
     if (!btn) return;
     if (state.modes.length <= 1) { showToast("Keep at least 1 mode"); return; }
-    state.modes.splice(Number(btn.getAttribute("data-del-mode-idx")), 1);
-    saveState();
-    renderAll();
+    const mIdx = Number(btn.getAttribute("data-del-mode-idx"));
+    const mName = state.modes[mIdx] || "this payment mode";
+    openModal("Delete Payment Mode?", `Do you want to delete "${mName}"?`, "Yes, Delete", () => {
+      state.modes.splice(mIdx, 1);
+      saveState();
+      renderAll();
+      showToast("Payment mode removed");
+    });
   });
 
   document.getElementById("btnAddSource").addEventListener("click", () => {
@@ -3405,9 +3487,14 @@
     const btn = ev.target.closest("[data-del-source-idx]");
     if (!btn) return;
     if (state.sources.length <= 1) { showToast("Keep at least 1 source"); return; }
-    state.sources.splice(Number(btn.getAttribute("data-del-source-idx")), 1);
-    saveState();
-    renderAll();
+    const sIdx = Number(btn.getAttribute("data-del-source-idx"));
+    const sName = state.sources[sIdx] || "this income source";
+    openModal("Delete Income Source?", `Do you want to delete "${sName}"?`, "Yes, Delete", () => {
+      state.sources.splice(sIdx, 1);
+      saveState();
+      renderAll();
+      showToast("Income source removed");
+    });
   });
 
   // Archive Actions
@@ -3687,6 +3774,7 @@
     const parsedCats = [];
     const parsedModes = [];
     const parsedSources = [];
+    const parsedRules = [];
 
     const findSheet = (match) => {
       const key = Object.keys(sheets).find(k => match.test(k.toLowerCase()));
@@ -3783,35 +3871,62 @@
       }
     }
 
+    const syncExp = !document.getElementById("syncSelExp") || document.getElementById("syncSelExp").checked;
+    const syncInc = !document.getElementById("syncSelInc") || document.getElementById("syncSelInc").checked;
+    const syncSetup = !document.getElementById("syncSelSetup") || document.getElementById("syncSelSetup").checked;
+    const syncRules = !document.getElementById("syncSelRules") || document.getElementById("syncSelRules").checked;
+
+    const ruleRows = findSheet(/rule/);
+    if (ruleRows) {
+      for (let r = 1; r < ruleRows.length; r++) {
+        const kw = String((ruleRows[r] && ruleRows[r][0]) || "").trim().toLowerCase();
+        const cat = String((ruleRows[r] && ruleRows[r][1]) || "").trim();
+        if (kw && cat) parsedRules.push({ keyword: kw, category: cat });
+      }
+    }
+
     if (mode === "replace") {
-      if (parsedCats.length) state.categories = parsedCats;
-      if (parsedModes.length) state.modes = parsedModes;
-      if (parsedSources.length) state.sources = parsedSources;
-      if (expRows) state.expenses = parsedExp;
-      if (incRows) state.income = parsedInc;
+      if (syncRules && ruleRows) state.rules = parsedRules;
+      if (syncSetup && parsedCats.length) state.categories = parsedCats;
+      if (syncSetup && parsedModes.length) state.modes = parsedModes;
+      if (syncSetup && parsedSources.length) state.sources = parsedSources;
+      if (syncExp && expRows) state.expenses = parsedExp;
+      if (syncInc && incRows) state.income = parsedInc;
     } else {
-      // Merge mode: update matching category budgets, add new categories/modes/sources, dedupe entries by key
-      parsedCats.forEach(pc => {
-        const existing = state.categories.find(c => c.name.toLowerCase() === pc.name.toLowerCase());
-        if (existing) { if (pc.budget !== "") existing.budget = pc.budget; }
-        else state.categories.push(pc);
-      });
-      parsedModes.forEach(pm => { if (!state.modes.includes(pm)) state.modes.push(pm); });
-      parsedSources.forEach(ps => { if (!state.sources.includes(ps)) state.sources.push(ps); });
+      if (syncSetup) {
+        parsedCats.forEach(pc => {
+          const existing = state.categories.find(c => c.name.toLowerCase() === pc.name.toLowerCase());
+          if (existing) { if (pc.budget !== "") existing.budget = pc.budget; }
+          else state.categories.push(pc);
+        });
+        parsedModes.forEach(pm => { if (!state.modes.includes(pm)) state.modes.push(pm); });
+        parsedSources.forEach(ps => { if (!state.sources.includes(ps)) state.sources.push(ps); });
+      }
+      if (syncExp) {
+        const expKeys = new Set(state.expenses.map(e => `${e.date}|${e.category}|${e.amount}|${e.mode}|${e.note || ""}`));
+        parsedExp.forEach(pe => {
+          const k = `${pe.date}|${pe.category}|${pe.amount}|${pe.mode}|${pe.note || ""}`;
+          if (!expKeys.has(k)) { state.expenses.push(pe); expKeys.add(k); }
+          if (!state.categories.some(c => c.name === pe.category)) state.categories.push({ name: pe.category, budget: "" });
+          if (!state.modes.includes(pe.mode)) state.modes.push(pe.mode);
+        });
+      }
+      if (syncInc) {
+        const incKeys = new Set(state.income.map(i => `${i.date}|${i.source}|${i.amount}|${i.note || ""}`));
+        parsedInc.forEach(pi => {
+          const k = `${pi.date}|${pi.source}|${pi.amount}|${pi.note || ""}`;
+          if (!incKeys.has(k)) { state.income.push(pi); incKeys.add(k); }
+          if (!state.sources.includes(pi.source)) state.sources.push(pi.source);
+        });
+      }
+    }
 
-      const expKeys = new Set(state.expenses.map(e => `${e.date}|${e.category}|${e.amount}|${e.mode}|${e.note || ""}`));
-      parsedExp.forEach(pe => {
-        const k = `${pe.date}|${pe.category}|${pe.amount}|${pe.mode}|${pe.note || ""}`;
-        if (!expKeys.has(k)) { state.expenses.push(pe); expKeys.add(k); }
-        if (!state.categories.some(c => c.name === pe.category)) state.categories.push({ name: pe.category, budget: "" });
-        if (!state.modes.includes(pe.mode)) state.modes.push(pe.mode);
-      });
-
-      const incKeys = new Set(state.income.map(i => `${i.date}|${i.source}|${i.amount}|${i.note || ""}`));
-      parsedInc.forEach(pi => {
-        const k = `${pi.date}|${pi.source}|${pi.amount}|${pi.note || ""}`;
-        if (!incKeys.has(k)) { state.income.push(pi); incKeys.add(k); }
-        if (!state.sources.includes(pi.source)) state.sources.push(pi.source);
+    if (mode !== "replace" && syncRules && parsedRules.length) {
+      if (!Array.isArray(state.rules)) state.rules = [];
+      parsedRules.forEach(pr => {
+        const ex = state.rules.find(r => String(r.keyword || "").toLowerCase() === pr.keyword);
+        if (ex) ex.category = pr.category;
+        else state.rules.push(pr);
       });
     }
 
@@ -3819,7 +3934,12 @@
     saveState();
     suppressAutoWrite = false;
     renderAll();
-    return { expCount: parsedExp.length, incCount: parsedInc.length, catCount: parsedCats.length };
+    return {
+      expCount: syncExp ? parsedExp.length : 0,
+      incCount: syncInc ? parsedInc.length : 0,
+      catCount: syncSetup ? parsedCats.length : 0,
+      ruleCount: syncRules ? parsedRules.length : 0
+    };
   }
 
   async function syncFromFileObject(file, silentIfUnchanged) {
@@ -3847,6 +3967,7 @@
         const expRows = [["Date", "Category", "Amount (₹)", "Mode", "Notes"]];
         const incRows = [["Date", "Source", "Amount (₹)", "Notes"]];
         const catRows = [["Category", "Budget (₹)"]];
+        const ruleRows = [["Keyword", "Category"]];
         for (const r of rows) {
           if (!r || !r.length) continue;
           const tag = String(r[0] || "").trim().toLowerCase();
@@ -3856,11 +3977,14 @@
             incRows.push([r[1] || "", r[2] || "", r[3] || 0, r[5] || r[4] || ""]);
           } else if (tag === "budget" && r.length >= 3) {
             catRows.push([r[1] || "", r[2] === "" ? 0 : r[2]]);
+          } else if (tag === "rule" && r.length >= 3) {
+            ruleRows.push([r[1] || "", r[2] || ""]);
           }
         }
         if (expRows.length > 1) sheets["Expenses"] = expRows;
         if (incRows.length > 1) sheets["Income"] = incRows;
         if (catRows.length > 1) sheets["Budget & Setup"] = catRows;
+        if (ruleRows.length > 1) sheets["Rules"] = ruleRows;
       } else {
         const hdr = (rows[0] || []).map(normHeader);
         const sheetName = hdr.some(h => h.includes("source")) ? "Income" : "Expenses";
@@ -3874,7 +3998,7 @@
     lastFileModified = file.lastModified || Date.now();
     const tStr = "Synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     setSyncUI(`Linked: ${file.name}`, !!linkedFileHandle && Number(document.getElementById("syncInterval").value) > 0, tStr, !!linkedFileHandle);
-    showToast(`Synced ${res.expCount} exp, ${res.incCount} inc, ${res.catCount} cats`);
+    showToast(`Synced ${res.expCount} exp, ${res.incCount} inc, ${res.catCount} cats, ${res.ruleCount || 0} rules`);
   }
 
   function restartAutoWatch() {
@@ -3993,6 +4117,19 @@
     }
     document.getElementById("excelSyncFile").click();
   }
+
+  // Selective Sync Checkbox Wiring
+  (function wireSelectiveSync() {
+    const allBox = document.getElementById("syncSelAll");
+    const items = ["syncSelExp", "syncSelInc", "syncSelSetup", "syncSelRules"].map(id => document.getElementById(id)).filter(Boolean);
+    if (!allBox || !items.length) return;
+    allBox.addEventListener("change", () => {
+      items.forEach(cb => { cb.checked = allBox.checked; });
+    });
+    items.forEach(cb => cb.addEventListener("change", () => {
+      allBox.checked = items.every(x => x.checked);
+    }));
+  })();
 
   document.getElementById("btnLinkExcel").addEventListener("click", linkExcelFile);
   document.getElementById("btnQuickSync").addEventListener("click", () => {
