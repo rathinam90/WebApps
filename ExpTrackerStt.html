@@ -1,0 +1,3439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Expenses &amp; Budget Tracker — Offline</title>
+<meta name="theme-color" content="#1B4D4E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget App">
+<style>
+  :root {
+    --primary: #1B4D4E;
+    --primary-dark: #133839;
+    --secondary: #2E7475;
+    --accent-bg: #EAF3F3;
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --border: #CBD5E1;
+    --border-light: #E2E8F0;
+    --text: #0F172A;
+    --muted: #475569;
+    --muted-light: #64748B;
+    --green: #16A34A;
+    --green-bg: #DCFCE7;
+    --green-txt: #166534;
+    --red: #DC2626;
+    --red-bg: #FEE2E2;
+    --red-txt: #991B1B;
+    --amber: #D97706;
+    --amber-bg: #FEF3C7;
+    --amber-txt: #92400E;
+    --blue: #1D4ED8;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 4px 12px rgba(15,23,42,0.04);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    font-size: 15px; line-height: 1.4;
+    overflow-x: hidden;
+  }
+  body { padding-bottom: 84px; }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--primary); color: #fff;
+    padding: 12px 16px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.14);
+  }
+  .topbar-inner {
+    max-width: 760px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { display: flex; flex-direction: column; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 11px; color: #CBE5E5; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .offline-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; display: inline-block; }
+  .top-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-icon {
+    background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 9px; padding: 7px 11px; font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-icon:hover { background: rgba(255,255,255,0.24); }
+
+  /* Desktop Tabs */
+  .desktop-tabs { display: none; max-width: 760px; margin: 14px auto 0; padding: 0 14px; gap: 6px; }
+  .dtab {
+    flex: 1; background: var(--card); border: 1px solid var(--border-light);
+    color: var(--muted); border-radius: 10px; padding: 9px 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .dtab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Main container */
+  .container { max-width: 760px; margin: 0 auto; padding: 14px; }
+  .view { display: none; animation: fadeIn 0.18s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Example notice banner */
+  .notice {
+    background: var(--amber-bg); border: 1px solid #FDE68A; color: var(--amber-txt);
+    border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 13px;
+  }
+  .notice button {
+    background: var(--amber); color: #fff; border: none; border-radius: 7px;
+    padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border-light); box-shadow: var(--shadow);
+    padding: 14px; margin-bottom: 14px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-meta { font-size: 12px; color: var(--muted-light); }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .kpi {
+    background: var(--card); border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--border-light); box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .kpi-top { background: var(--secondary); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 6px 8px; text-transform: uppercase; }
+  .kpi-val { font-size: 20px; font-weight: 800; padding: 10px 8px 6px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .kpi-val.pos { color: var(--green-txt); }
+  .kpi-val.neg { color: var(--red-txt); }
+  .kpi-sub { font-size: 11px; color: var(--muted); background: var(--accent-bg); padding: 5px 8px; border-top: 1px solid var(--border-light); }
+
+  /* Status Pills */
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pill-green { background: var(--green-bg); color: var(--green-txt); }
+  .pill-red { background: var(--red-bg); color: var(--red-txt); }
+  .pill-amber { background: var(--amber-bg); color: var(--amber-txt); }
+  .pill-neutral { background: var(--accent-bg); color: var(--primary); }
+
+  /* Progress rows */
+  .prog-list { display: flex; flex-direction: column; gap: 10px; }
+  .prog-row { display: flex; flex-direction: column; gap: 4px; }
+  .prog-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; gap: 8px; }
+  .prog-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prog-nums { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .prog-bar { height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+  /* Tables */
+  .tbl-wrap { width: 100%; overflow-x: auto; }
+  table.clean { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.clean th {
+    text-align: left; font-size: 11px; font-weight: 700; color: #fff;
+    background: var(--primary); padding: 8px 8px; white-space: nowrap;
+  }
+  table.clean th.r, table.clean td.r { text-align: right; font-variant-numeric: tabular-nums; }
+  table.clean th.c, table.clean td.c { text-align: center; }
+  table.clean td { padding: 8px 8px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+  table.clean tr:nth-child(even) td { background: #F8FAFC; }
+  table.clean tr.total-row td { background: #E2E8F0; font-weight: 700; border-top: 1px solid var(--primary); border-bottom: 2px solid var(--primary); }
+
+  /* Charts */
+  .chart-box { width: 100%; overflow: hidden; }
+  .chart-box svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  input, select, textarea {
+    width: 100%; max-width: 100%; min-width: 0;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 11px; font-size: 15px; font-family: inherit;
+    background: #fff; color: var(--text); outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="date"] {
+    display: block; -webkit-appearance: none; appearance: none;
+    min-height: 42px;
+  }
+  @media (max-width: 420px) {
+    .form-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  input:focus, select:focus { border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(46,116,117,0.14); }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: var(--radius-sm); padding: 11px 16px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: opacity 0.15s, transform 0.08s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+  .btn-secondary { background: var(--accent-bg); color: var(--primary); border: 1px solid var(--border); }
+  .btn-danger { background: var(--red-bg); color: var(--red-txt); border: 1px solid #FECACA; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; font-weight: 600; }
+
+  /* Filter chips */
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    background: #fff; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Transaction items */
+  .tx-list { display: flex; flex-direction: column; gap: 8px; }
+  .tx-item {
+    background: #fff; border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+    padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    position: relative; overflow: hidden;
+  }
+  .tx-item.example { background: var(--amber-bg); border-color: #FDE68A; }
+  .tx-bar { position: absolute; left: 0; bottom: 0; height: 3px; opacity: 0.65; }
+  .tx-left { min-width: 0; flex: 1; }
+  .tx-title { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tx-note { font-size: 12px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx-meta { font-size: 11px; color: var(--muted-light); margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tx-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+  .tx-amt { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tx-amt.exp { color: var(--red-txt); }
+  .tx-amt.inc { color: var(--green-txt); }
+  .tx-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--bg); border: 1px solid var(--border-light); border-radius: 6px;
+    padding: 4px 8px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .icon-btn.del { color: var(--red-txt); }
+
+  /* Setup editable list */
+  .setup-row {
+    display: grid; grid-template-columns: 1fr 110px auto; gap: 8px; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border-light);
+  }
+  .setup-row:last-child { border-bottom: none; }
+  .setup-row input { padding: 7px 9px; font-size: 14px; }
+  .setup-row input.num { text-align: right; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .tag-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-bg); border: 1px solid var(--border); color: var(--primary);
+    border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 600;
+  }
+  .tag-pill button {
+    background: none; border: none; color: var(--red-txt); font-size: 15px; font-weight: 700;
+    cursor: pointer; padding: 0 2px; line-height: 1;
+  }
+  .inline-add { display: flex; gap: 8px; }
+  .inline-add input { flex: 1; padding: 8px 10px; font-size: 14px; }
+
+  /* Archive cards */
+  .arch-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .arch-card {
+    border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+    padding: 12px; background: #F8FAFC;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .arch-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .arch-name { font-size: 15px; font-weight: 700; color: var(--primary); }
+  .arch-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; font-size: 12px; }
+  .arch-stat { background: #fff; border: 1px solid var(--border-light); border-radius: 7px; padding: 6px 8px; text-align: center; }
+  .arch-stat small { display: block; color: var(--muted-light); font-size: 10px; }
+  .arch-stat b { font-variant-numeric: tabular-nums; font-size: 13px; }
+  .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 24px 12px; color: var(--muted-light); font-size: 13px; }
+
+  /* Bottom Mobile Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    background: #fff; border-top: 1px solid var(--border-light);
+    display: flex; justify-content: space-around; align-items: center;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -2px 10px rgba(15,23,42,0.06);
+  }
+  .bnav {
+    flex: 1; background: none; border: none; color: var(--muted-light);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 5px 2px; font-size: 10px; font-weight: 700; cursor: pointer;
+    transition: color 0.15s;
+  }
+  .bnav.active { color: var(--primary); }
+  .bnav svg { width: 21px; height: 21px; }
+
+  /* Toast & Modal */
+  .toast {
+    position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #0F172A; color: #fff; padding: 10px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none;
+    transition: all 0.2s ease; z-index: 80; white-space: nowrap; max-width: 92vw;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 70;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: var(--radius); max-width: 380px; width: 100%;
+    padding: 18px; box-shadow: 0 20px 40px rgba(15,23,42,0.22);
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 16px; color: var(--text); }
+  .modal p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+
+  /* Sync status box */
+  .sync-box {
+    background: var(--accent-bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 11px 12px; margin-bottom: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sync-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .sync-status { font-size: 12px; color: var(--primary); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-light); display: inline-block; flex-shrink: 0; }
+  .sync-dot.live { background: #16A34A; box-shadow: 0 0 0 3px rgba(22,163,74,0.2); }
+  .sync-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sync-controls select { padding: 7px 9px; font-size: 13px; }
+  .sync-meta { font-size: 11px; color: var(--muted); }
+
+  /* Smart Parse Preview */
+  .parse-preview { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .parse-row {
+    background: #F8FAFC; border: 1px solid var(--border-light); border-radius: 9px;
+    padding: 9px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .parse-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .parse-row-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
+  .parse-row-grid select, .parse-row-grid input { padding: 6px 8px; font-size: 13px; }
+  .rule-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid var(--border-light); font-size: 13px;
+  }
+  .rule-item:last-child { border-bottom: none; }
+  .rec-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 10px; border: 1px solid var(--border-light); border-radius: 9px;
+    background: #F8FAFC; margin-bottom: 8px;
+  }
+
+  @media (min-width: 680px) {
+    body { padding-bottom: 24px; }
+    .bottom-nav { display: none; }
+    .desktop-tabs { display: flex; }
+    .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    .arch-grid { grid-template-columns: 1fr 1fr; }
+    .toast { bottom: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>Expenses &amp; Budget Tracker</h1>
+      <div class="brand-sub"><span class="offline-dot"></span> 100% Offline • Auto-saved locally • Seeded for Excel</div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn-icon" id="btnQuickSync" title="Sync from Excel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Sync
+      </button>
+      <button type="button" class="btn-icon" id="btnQuickExport">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Excel
+      </button>
+    </div>
+  </div>
+</header>
+
+<nav class="desktop-tabs" aria-label="Main navigation">
+  <button type="button" class="dtab active" data-tab="overview">Overview</button>
+  <button type="button" class="dtab" data-tab="expenses">Expenses</button>
+  <button type="button" class="dtab" data-tab="income">Income</button>
+  <button type="button" class="dtab" data-tab="setup">Budget &amp; Setup</button>
+  <button type="button" class="dtab" data-tab="archive">Archive &amp; Sync</button>
+</nav>
+
+<main class="container">
+  <div id="resumeSyncBanner" class="notice" style="display:none;background:#EAF3F3;border-color:#99C7C7;color:#1B4D4E;">
+    <span id="resumeSyncText">Reconnect your local Excel sheet to auto-sync changes.</span>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button type="button" id="btnResumeSyncTop" style="background:#1B4D4E;color:#fff;">Reconnect</button>
+      <button type="button" id="btnDismissResume" style="background:transparent;color:#1B4D4E;border:1px solid #99C7C7;padding:5px 8px;" aria-label="Dismiss">&times;</button>
+    </div>
+  </div>
+  <div id="exampleBanner" class="notice" style="display:none;">
+    <span>Showing the 2 starter <b>[Example]</b> rows from your Excel sheet. Clear them when you're ready.</span>
+    <button type="button" id="btnClearExamples">Clear Examples</button>
+  </div>
+
+  <!-- VIEW 1: OVERVIEW -->
+  <section id="view-overview" class="view active">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Cash Flow Snapshot</h2>
+        <span class="card-meta" id="cfPeriodLabel">All logged entries</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="clean">
+          <thead>
+            <tr><th>Metric</th><th class="r">Amount (₹)</th><th class="r">Share</th><th class="c">Status</th></tr>
+          </thead>
+          <tbody id="cfTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Income vs. Expenses vs. Net Balance</h2>
+      </div>
+      <div class="chart-box" id="chartCashFlow"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Budget vs. Actual by Category</h2>
+        <span class="card-meta" id="ovCatTotal"></span>
+      </div>
+      <div class="prog-list" id="catProgList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Budget vs. Actual Chart</h2>
+      </div>
+      <div class="chart-box" id="chartBudgetBar"></div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#94A3B8"></span>Budget (₹)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#1B4D4E"></span>Spent (₹)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Spending by Payment Mode</h2>
+      </div>
+      <div class="chart-box" id="chartModeDoughnut"></div>
+      <div class="legend" id="modeLegend"></div>
+      <div class="tbl-wrap" style="margin-top:12px;">
+        <table class="clean">
+          <thead>
+            <tr><th>Mode</th><th class="r">Txns</th><th class="r">Spent (₹)</th><th class="r">Share</th></tr>
+          </thead>
+          <tbody id="modeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: EXPENSES -->
+  <section id="view-expenses" class="view">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Bank / Card Statement Upload</h2>
+        <span class="pill pill-green">Auto-Categorize</span>
+      </div>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--muted);">
+        Upload your monthly bank or credit card statement (<b>.csv</b>, <b>.xlsx</b>, or <b>.xls</b>) once a month. Transactions are auto-categorized, checked for duplicates, and imported in bulk offline.
+      </p>
+      <input type="file" id="stmtFileInput" accept=".csv,.xlsx,.xls,.txt" style="display:none;">
+      <div class="btn-row" style="margin-top:4px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnUploadStmt" style="flex:1;">Upload Statement (.csv / .xlsx / .xls)</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnClearStmt" style="display:none;">Clear</button>
+      </div>
+
+      <div id="stmtMapperWrap" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--border-light);">
+        <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:8px;">Confirm Columns</div>
+        <div class="form-grid">
+          <div class="field"><label for="mapDate">Date</label><select id="mapDate"></select></div>
+          <div class="field"><label for="mapDesc">Description / Narration</label><select id="mapDesc"></select></div>
+          <div class="field"><label for="mapDebit">Debit / Expense / Amount</label><select id="mapDebit"></select></div>
+          <div class="field"><label for="mapCredit">Credit / Income (Optional)</label><select id="mapCredit"></select></div>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" id="chkImportCredits" checked style="width:auto;">
+            Also import Credits into Income
+          </label>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshStmtPreview" style="flex:1;">Preview Transactions</button>
+        </div>
+      </div>
+
+      <div id="stmtPreviewWrap" style="display:none;margin-top:12px;">
+        <div class="sync-row" style="margin-bottom:8px;">
+          <span class="card-meta" id="stmtPreviewMeta"></span>
+          <button type="button" class="icon-btn" id="btnToggleAllStmt">Toggle All</button>
+        </div>
+        <div class="parse-preview" id="stmtPreviewList"></div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button type="button" class="btn btn-green btn-sm" id="btnImportStmt" style="flex:1;">Import Selected Transactions</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">1-Tap Monthly Recurring Bills</h2>
+        <span class="card-meta" id="recCountMeta"></span>
+      </div>
+      <div id="recQuickList"></div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnPostAllRec" style="flex:1;">Post All Recurring Now</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnManageRec">Manage in Setup</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title" id="expFormTitle">Add Expense</h2>
+        <span class="card-meta" id="expSummaryMeta"></span>
+      </div>
+      <form id="expForm">
+        <input type="hidden" id="expEditId">
+        <div class="form-grid">
+          <div class="field">
+            <label for="expDate">Date</label>
+            <input type="date" id="expDate" required>
+          </div>
+          <div class="field">
+            <label for="expAmount">Amount (₹)</label>
+            <input type="number" id="expAmount" min="0" step="0.01" placeholder="e.g. 450" required>
+          </div>
+          <div class="field">
+            <label for="expCat">Category</label>
+            <select id="expCat" required></select>
+          </div>
+          <div class="field">
+            <label for="expMode">Payment Mode</label>
+            <select id="expMode" required></select>
+          </div>
+          <div class="field full">
+            <label for="expNote">Notes / Merchant</label>
+            <input type="text" id="expNote" placeholder="e.g. Vegetable market, Electricity bill">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" id="expSubmitBtn">Save Expense</button>
+          <button type="button" class="btn btn-secondary" id="expCancelBtn" style="display:none;">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Logged Expenses</h2>
+        <span class="card-meta" id="expFilteredMeta"></span>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <input type="search" id="expSearch" placeholder="Search notes, category, mode...">
+      </div>
+      <div class="chips" id="expFilterChips"></div>
+      <div class="tx-list" id="expList"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: INCOME -->
+  <section id="view-income" class="view">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title" id="incFormTitle">Add Income</h2>
+        <span class="card-meta" id="incSummaryMeta"></span>
+      </div>
+      <form id="incForm">
+        <input type="hidden" id="incEditId">
+        <div class="form-grid">
+          <div class="field">
+            <label for="incDate">Date</label>
+            <input type="date" id="incDate" required>
+          </div>
+          <div class="field">
+            <label for="incAmount">Amount (₹)</label>
+            <input type="number" id="incAmount" min="0" step="0.01" placeholder="e.g. 50000" required>
+          </div>
+          <div class="field full">
+            <label for="incSource">Source</label>
+            <select id="incSource" required></select>
+          </div>
+          <div class="field full">
+            <label for="incNote">Notes</label>
+            <input type="text" id="incNote" placeholder="e.g. Monthly salary, Freelance project">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-green" id="incSubmitBtn" style="flex:1;">Save Income</button>
+          <button type="button" class="btn btn-secondary" id="incCancelBtn" style="display:none;">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Income by Source</h2>
+      </div>
+      <div class="chart-box" id="chartIncomeSource"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Logged Income</h2>
+        <span class="card-meta" id="incFilteredMeta"></span>
+      </div>
+      <div class="tx-list" id="incList"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: BUDGET & SETUP -->
+  <section id="view-setup" class="view">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Monthly Category Budgets</h2>
+        <span class="card-meta" id="setupBudgetTotal"></span>
+      </div>
+      <div id="setupCatList"></div>
+      <div class="inline-add" style="margin-top:12px;">
+        <input type="text" id="newCatName" placeholder="Add new category...">
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddCat" style="flex:0 0 auto;">+ Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Planned Budget Mix</h2>
+      </div>
+      <div class="chart-box" id="chartBudgetMix"></div>
+      <div class="legend" id="budgetMixLegend"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Payment Modes</h2>
+      </div>
+      <div class="tag-list" id="setupModeList"></div>
+      <div class="inline-add">
+        <input type="text" id="newModeName" placeholder="Add payment mode...">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnAddMode">+ Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Income Sources</h2>
+      </div>
+      <div class="tag-list" id="setupSourceList"></div>
+      <div class="inline-add">
+        <input type="text" id="newSourceName" placeholder="Add income source...">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnAddSource">+ Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Recurring Monthly Bills &amp; SIPs</h2>
+      </div>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--muted);">
+        Save fixed bills (rent, SIP, EMI, broadband, OTT) once, then post all of them with 1 tap from the <b>Expenses</b> tab.
+      </p>
+      <div id="setupRecList"></div>
+      <div class="form-grid" style="margin-top:8px;">
+        <div class="field"><input type="text" id="recName" placeholder="Bill name (e.g. Rent)"></div>
+        <div class="field"><input type="number" id="recAmount" min="0" step="1" placeholder="Amount ₹"></div>
+        <div class="field"><select id="recCat"></select></div>
+        <div class="field"><select id="recMode"></select></div>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddRec" style="flex:1;">+ Save Recurring Bill</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Smart Auto-Category Rules</h2>
+      </div>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--muted);">
+        Used automatically by <b>Bank Statement Upload</b> and when typing in the <b>Notes</b> field.
+      </p>
+      <div id="setupRuleList"></div>
+      <div class="form-grid" style="margin-top:10px;">
+        <div class="field"><input type="text" id="ruleKeyword" placeholder="Keyword (e.g. swiggy)"></div>
+        <div class="field"><select id="ruleCat"></select></div>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnAddRule" style="flex:1;">+ Add Rule</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: ARCHIVE & SYNC -->
+  <section id="view-archive" class="view">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Native App &amp; Permanent Storage</h2>
+        <span class="pill pill-green" id="persistBadge">Saved Locally</span>
+      </div>
+      <div class="sync-box">
+        <div class="sync-row">
+          <span class="sync-status"><span class="sync-dot live" id="persistDot"></span><span id="persistStatusText">Dual storage active (IndexedDB + Local)</span></span>
+          <span class="sync-meta" id="storageCountMeta"></span>
+        </div>
+        <div class="btn-row" style="margin-top:2px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnInstallApp" style="flex:1;">Install as Home Screen App</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnProtectStorage">Lock Storage</button>
+        </div>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted);">
+        All expenses, income, budgets, and archives stay saved permanently inside your device's IndexedDB + LocalStorage—never cleared on reload or restart. On Android Chrome tap <b>⋮ → Add to Home screen</b>; on iPhone Safari tap <b>Share → Add to Home Screen</b>.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Auto-Sync from Excel Sheet</h2>
+        <span class="pill pill-neutral" id="syncBadge">Manual</span>
+      </div>
+      <div class="sync-box">
+        <div class="sync-row">
+          <span class="sync-status"><span class="sync-dot" id="syncDot"></span><span id="syncStatusText">No Excel file linked yet</span></span>
+          <span class="sync-meta" id="syncLastTime">Never synced</span>
+        </div>
+        <div class="sync-row" id="twoWayRow" style="font-size:11px;color:var(--muted);">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="chkTwoWaySync" checked style="width:auto;">
+            Auto-write every new entry &amp; edit back to linked Excel file
+          </label>
+        </div>
+        <div class="sync-controls">
+          <div class="field">
+            <label for="syncMode">Sync Mode</label>
+            <select id="syncMode">
+              <option value="merge">Merge (keep existing)</option>
+              <option value="replace">Replace with sheet</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="syncInterval">Auto-Watch Interval</label>
+            <select id="syncInterval">
+              <option value="0">Manual only</option>
+              <option value="5">Every 5 sec</option>
+              <option value="15" selected>Every 15 sec</option>
+              <option value="30">Every 30 sec</option>
+              <option value="60">Every 60 sec</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:4px;">
+          <input type="file" id="excelSyncFile" accept=".xlsx,.xls,.csv,.xml" style="display:none;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnLinkExcel" style="flex:1;">Link &amp; Auto-Sync Excel</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCreateLinkedExcel">New Linked .xls</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnSyncNow">Sync Now</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnUnlinkExcel" style="display:none;">Stop</button>
+        </div>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted);">
+        Supports <b>.xlsx</b> (your offline tracker), <b>.xls</b> (exported by this app), and <b>.csv</b> directly in the browser with zero internet. In Chrome/Edge, linking a file auto-pulls changes whenever you save the spreadsheet. On mobile/Safari, tap <b>Link &amp; Auto-Sync Excel</b> to import updates in one tap.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Seed / Export to Excel Sheet</h2>
+      </div>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
+        Downloads an offline Excel workbook (<b>.xls</b>) with all 4 sheets (<b>Overview</b>, <b>Expenses</b>, <b>Income</b>, <b>Budget &amp; Setup</b>) and live formulas, pre-seeded with every detail currently in this app.
+      </p>
+      <div class="export-grid">
+        <button type="button" class="btn btn-primary" id="btnExportExcel">Download Excel (.xls)</button>
+        <button type="button" class="btn btn-secondary" id="btnCopyExcelPaste">Copy for Excel</button>
+        <button type="button" class="btn btn-secondary" id="btnExportExpCsv">Expenses CSV</button>
+        <button type="button" class="btn btn-secondary" id="btnExportIncCsv">Income CSV</button>
+        <button type="button" class="btn btn-secondary" id="btnExportJson" style="grid-column:1 / -1;">JSON Backup (.json)</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <input type="file" id="importFile" accept=".json,.csv" style="display:none;">
+        <button type="button" class="btn btn-secondary" id="btnImportJson" style="flex:1;">Import JSON Backup</button>
+        <button type="button" class="btn btn-danger" id="btnResetAll">Reset Seed</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Archive Current Month</h2>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">
+        Save a permanent local snapshot of your current budgets, expenses, and income before starting a new month.
+      </p>
+      <div class="inline-add">
+        <input type="text" id="archiveLabel" placeholder="e.g. Dec 2026">
+        <button type="button" class="btn btn-primary btn-sm" id="btnSaveArchive" style="flex:0 0 auto;">Save Archive</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;">
+          <input type="checkbox" id="archiveAndClear" style="width:auto;">
+          Clear Expenses &amp; Income after archiving (start fresh month)
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Saved Monthly Archives</h2>
+        <span class="card-meta" id="archiveCount"></span>
+      </div>
+      <div class="arch-grid" id="archiveList"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Mobile Nav -->
+<nav class="bottom-nav" aria-label="Mobile navigation">
+  <button type="button" class="bnav active" data-tab="overview">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Overview
+  </button>
+  <button type="button" class="bnav" data-tab="expenses">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    Expenses
+  </button>
+  <button type="button" class="bnav" data-tab="income">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+    Income
+  </button>
+  <button type="button" class="bnav" data-tab="setup">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Setup
+  </button>
+  <button type="button" class="bnav" data-tab="archive">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+    Archive
+  </button>
+</nav>
+
+<div id="toast" class="toast" role="status"></div>
+
+<div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm Action</h3>
+    <p id="modalMsg"></p>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary btn-sm" id="modalCancel">Cancel</button>
+      <button type="button" class="btn btn-danger btn-sm" id="modalConfirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="setupSheetBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:410px;">
+    <h3>First-Time Local Excel Setup</h3>
+    <p>Choose where to save your live Excel sheet locally. Every change will auto-update that file, and the app will sync from it automatically on launch.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+      <button type="button" class="btn btn-primary" id="btnWizardNewSheet">Choose Folder &amp; Create Live .xls</button>
+      <button type="button" class="btn btn-secondary" id="btnWizardOpenSheet">Select Existing Excel Sheet</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnWizardSkip" style="margin-top:2px;">Use App Storage Only (Skip)</button>
+    </div>
+  </div>
+</div>
+
+<div id="exportFallbackBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:460px;">
+    <h3 id="exportFallbackTitle">Export Ready</h3>
+    <p id="exportFallbackNote">Your download was started. If your browser or viewer blocks file downloads, use <b>Copy for Excel</b> or <b>Share / Save File</b> below.</p>
+    <textarea id="exportFallbackText" rows="6" readonly style="font-family:monospace;font-size:11px;margin-bottom:10px;white-space:pre;"></textarea>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="btn btn-primary btn-sm" id="btnCopyExport">Copy for Excel / Sheets</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnShareExport" style="display:none;">Share / Save to Files</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnDirectDownloadExport">Download File (Chrome / Safari)</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCloseExportFallback">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  const STORAGE_KEY = "offline_budget_tracker_v1";
+  const SLICE_COLORS = [
+    "#1B4D4E", "#2E7475", "#0D9488", "#0891B2", "#3B82F6",
+    "#64748B", "#D97706", "#059669", "#4F46E5", "#0284C7",
+    "#475569", "#14B8A6", "#0F766E", "#6366F1", "#EC4899"
+  ];
+
+  // Exact seed matching Expense_and_Budget_Tracker.xlsx
+  function createSeedState() {
+    return {
+      categories: [
+        { name: "Housing / Rent", budget: "" },
+        { name: "Groceries", budget: "" },
+        { name: "Dining & Food", budget: "" },
+        { name: "Transport & Fuel", budget: "" },
+        { name: "Utilities & Bills", budget: "" },
+        { name: "Health & Medical", budget: "" },
+        { name: "Shopping & Personal", budget: "" },
+        { name: "Subscriptions", budget: "" },
+        { name: "Entertainment", budget: "" },
+        { name: "Education", budget: "" },
+        { name: "Travel", budget: "" },
+        { name: "EMI / Debt", budget: "" },
+        { name: "Investments & SIP", budget: "" },
+        { name: "Miscellaneous", budget: "" }
+      ],
+      modes: ["UPI", "Credit Card", "Debit Card", "Cash", "Net Banking", "Wallet"],
+      sources: ["Salary", "Freelance", "Bonus", "Interest / Div", "Refund", "Other"],
+      expenses: [
+        {
+          id: "ex-seed-1",
+          date: "2026-12-29",
+          category: "Groceries",
+          amount: 450,
+          mode: "UPI",
+          note: "[Example - clear row before use]",
+          isExample: true
+        }
+      ],
+      income: [
+        {
+          id: "in-seed-1",
+          date: "2026-12-29",
+          source: "Salary",
+          amount: 50000,
+          note: "[Example - clear row before use]",
+          isExample: true
+        }
+      ],
+      archives: [],
+      recurring: [],
+      rules: [
+        { keyword: "swiggy", category: "Dining & Food" },
+        { keyword: "zomato", category: "Dining & Food" },
+        { keyword: "dominos", category: "Dining & Food" },
+        { keyword: "starbucks", category: "Dining & Food" },
+        { keyword: "cafe", category: "Dining & Food" },
+        { keyword: "restaurant", category: "Dining & Food" },
+        { keyword: "bigbasket", category: "Groceries" },
+        { keyword: "blinkit", category: "Groceries" },
+        { keyword: "zepto", category: "Groceries" },
+        { keyword: "instamart", category: "Groceries" },
+        { keyword: "dmart", category: "Groceries" },
+        { keyword: "grocery", category: "Groceries" },
+        { keyword: "uber", category: "Transport & Fuel" },
+        { keyword: "ola", category: "Transport & Fuel" },
+        { keyword: "rapido", category: "Transport & Fuel" },
+        { keyword: "petrol", category: "Transport & Fuel" },
+        { keyword: "fuel", category: "Transport & Fuel" },
+        { keyword: "metro", category: "Transport & Fuel" },
+        { keyword: "fastag", category: "Transport & Fuel" },
+        { keyword: "bescom", category: "Utilities & Bills" },
+        { keyword: "electricity", category: "Utilities & Bills" },
+        { keyword: "airtel", category: "Utilities & Bills" },
+        { keyword: "jio", category: "Utilities & Bills" },
+        { keyword: "broadband", category: "Utilities & Bills" },
+        { keyword: "recharge", category: "Utilities & Bills" },
+        { keyword: "apollo", category: "Health & Medical" },
+        { keyword: "pharmacy", category: "Health & Medical" },
+        { keyword: "hospital", category: "Health & Medical" },
+        { keyword: "1mg", category: "Health & Medical" },
+        { keyword: "amazon", category: "Shopping & Personal" },
+        { keyword: "flipkart", category: "Shopping & Personal" },
+        { keyword: "myntra", category: "Shopping & Personal" },
+        { keyword: "nykaa", category: "Shopping & Personal" },
+        { keyword: "netflix", category: "Subscriptions" },
+        { keyword: "spotify", category: "Subscriptions" },
+        { keyword: "hotstar", category: "Subscriptions" },
+        { keyword: "youtube", category: "Subscriptions" },
+        { keyword: "bookmyshow", category: "Entertainment" },
+        { keyword: "pvr", category: "Entertainment" },
+        { keyword: "irctc", category: "Travel" },
+        { keyword: "makemytrip", category: "Travel" },
+        { keyword: "indigo", category: "Travel" },
+        { keyword: "emi", category: "EMI / Debt" },
+        { keyword: "loan", category: "EMI / Debt" },
+        { keyword: "sip", category: "Investments & SIP" },
+        { keyword: "zerodha", category: "Investments & SIP" },
+        { keyword: "groww", category: "Investments & SIP" }
+      ],
+      examplesCleared: false,
+      updatedAt: 0
+    };
+  }
+
+  let state = loadState();
+  let activeTab = "overview";
+  let expFilterCat = "ALL";
+  let modalCallback = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createSeedState();
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.categories) && Array.isArray(parsed.expenses)) {
+        return Object.assign(createSeedState(), parsed);
+      }
+    } catch (e) {}
+    return createSeedState();
+  }
+
+  // Dual-Layer Permanent Storage: IndexedDB (durable, large quota) + localStorage (instant sync)
+  const IDB_NAME = "offline_budget_tracker_db";
+  const IDB_STORE = "app_state";
+  const IDB_HANDLES = "file_handles";
+  const IDB_KEY = "main";
+  const IDB_HANDLE_KEY = "linked_excel";
+  let idbInstance = null;
+
+  function openIDB() {
+    return new Promise((resolve) => {
+      try {
+        if (typeof indexedDB === "undefined") { resolve(null); return; }
+        const req = indexedDB.open(IDB_NAME, 2);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          if (!db.objectStoreNames.contains(IDB_HANDLES)) db.createObjectStore(IDB_HANDLES);
+        };
+        req.onsuccess = (e) => { idbInstance = e.target.result; resolve(idbInstance); };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function idbSaveHandle(handle) {
+    try {
+      if (!idbInstance || !idbInstance.objectStoreNames.contains(IDB_HANDLES)) return;
+      const tx = idbInstance.transaction(IDB_HANDLES, "readwrite");
+      if (handle) tx.objectStore(IDB_HANDLES).put(handle, IDB_HANDLE_KEY);
+      else tx.objectStore(IDB_HANDLES).delete(IDB_HANDLE_KEY);
+    } catch (e) {}
+  }
+
+  function idbLoadHandle() {
+    return new Promise((resolve) => {
+      try {
+        if (!idbInstance || !idbInstance.objectStoreNames.contains(IDB_HANDLES)) { resolve(null); return; }
+        const tx = idbInstance.transaction(IDB_HANDLES, "readonly");
+        const req = tx.objectStore(IDB_HANDLES).get(IDB_HANDLE_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function idbPut(data) {
+    try {
+      if (!idbInstance) return;
+      const tx = idbInstance.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(JSON.stringify(data), IDB_KEY);
+    } catch (e) {}
+  }
+
+  function idbGet() {
+    return new Promise((resolve) => {
+      try {
+        if (!idbInstance) { resolve(null); return; }
+        const tx = idbInstance.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  let autoWriteTimer = null;
+  let suppressAutoWrite = false;
+
+  function pvSave(nextState) {
+    try {
+      if (typeof window !== "undefined" && window.pageVault) {
+        window.pageVault.save('app.state', JSON.parse(JSON.stringify(nextState)));
+      }
+    } catch (e) {}
+  }
+
+  function applyLoadedState(obj) {
+    if (!obj || !Array.isArray(obj.categories) || !Array.isArray(obj.expenses)) return false;
+    state = Object.assign(createSeedState(), obj);
+    if (state.examplesCleared) {
+      state.expenses = state.expenses.filter(e => !e.isExample);
+      state.income = state.income.filter(i => !i.isExample);
+    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    idbPut(state);
+    return true;
+  }
+
+  function saveState() {
+    state.updatedAt = Date.now();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+    idbPut(state);
+    pvSave(state);
+    updateStorageMeta();
+    if (!suppressAutoWrite && typeof scheduleAutoWriteToExcel === "function") {
+      scheduleAutoWriteToExcel();
+    }
+  }
+
+  function updateStorageMeta() {
+    const el = document.getElementById("storageCountMeta");
+    if (!el) return;
+    el.textContent = `${state.expenses.length} exp • ${state.income.length} inc • ${state.archives.length} arch`;
+  }
+
+  async function requestStoragePersistence(userTriggered) {
+    const badge = document.getElementById("persistBadge");
+    const txt = document.getElementById("persistStatusText");
+    const dot = document.getElementById("persistDot");
+    try {
+      if (navigator.storage && typeof navigator.storage.persisted === "function") {
+        let granted = await navigator.storage.persisted();
+        if (!granted && typeof navigator.storage.persist === "function") {
+          granted = await navigator.storage.persist();
+        }
+        if (badge && txt && dot) {
+          badge.textContent = granted ? "Protected" : "Saved Locally";
+          badge.className = "pill " + (granted ? "pill-green" : "pill-neutral");
+          const hasVault = typeof window !== "undefined" && !!window.pageVault;
+          txt.textContent = granted
+            ? "Persistent storage locked (won't auto-clear)"
+            : (hasVault ? "Saved in Vault + Local Storage" : "Local storage active — keep a JSON backup");
+          dot.classList.toggle("live", true);
+        }
+        if (userTriggered) {
+          showToast(granted ? "Storage locked permanently on device" : "Dual storage active — keep a JSON backup too");
+        }
+        return granted;
+      }
+    } catch (e) {}
+    if (userTriggered) showToast("Dual local storage is active on this device");
+    return false;
+  }
+
+  function uid(prefix) {
+    return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function monthLabel(dateStr) {
+    if (!dateStr) return "";
+    const parts = String(dateStr).split("-");
+    if (parts.length < 2) return "";
+    const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const m = parseInt(parts[1], 10) - 1;
+    return (names[m] || "") + "-" + parts[0].slice(-2);
+  }
+
+  function fmtINR(num) {
+    const n = Number(num) || 0;
+    const neg = n < 0;
+    const abs = Math.abs(n);
+    const rounded = Math.round(abs * 100) / 100;
+    const str = rounded % 1 === 0 ? rounded.toLocaleString("en-IN") : rounded.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (neg ? "-₹" : "₹") + str;
+  }
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function xmlEsc(str) {
+    return esc(str);
+  }
+
+  let toastTimer = null;
+
+  function triggerEntryBlaster(anchorEl, kind, amount) {
+    try {
+      const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+      let cx = vw / 2;
+      let cy = vh * 0.45;
+      if (anchorEl && anchorEl.getBoundingClientRect) {
+        const rect = anchorEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < vh) {
+          cx = rect.left + rect.width / 2;
+          cy = rect.top + rect.height / 2;
+        }
+      }
+      cx = Math.max(48, Math.min(vw - 48, cx));
+      cy = Math.max(64, Math.min(vh - 64, cy));
+
+      const canvas = document.createElement("canvas");
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483647;display:block;";
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
+      document.body.appendChild(canvas);
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { if (canvas.parentNode) canvas.parentNode.removeChild(canvas); return; }
+      ctx.scale(dpr, dpr);
+
+      const isIncome = kind === "income";
+      const colors = isIncome
+        ? ["#059669", "#10B981", "#34D399", "#FBBF24", "#F59E0B", "#0EA5E9", "#A7F3D0"]
+        : ["#2563EB", "#3B82F6", "#0EA5E9", "#6366F1", "#F97316", "#F43F5E", "#FBBF24"];
+      const badgeColor = isIncome ? "#047857" : "#1D4ED8";
+      const ringColor = isIncome ? "#10B981" : "#2563EB";
+      const label = (typeof amount === "number" && amount > 0)
+        ? ((isIncome ? "+" : "−") + fmtINR(amount))
+        : "Saved!";
+
+      const particles = [];
+      const count = 36;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = 2.6 + Math.random() * 4.4;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.2,
+          size: 4 + Math.random() * 5,
+          shape: i % 3,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.32,
+          life: 0.72 + Math.random() * 0.28
+        });
+      }
+
+      const DURATION = 950;
+      const startTime = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+      const raf = window.requestAnimationFrame || ((cb) => setTimeout(() => cb(Date.now()), 16));
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function frame(now) {
+        const t = Math.min(1, Math.max(0, (now - startTime) / DURATION));
+        ctx.clearRect(0, 0, vw, vh);
+
+        const ring1Ease = 1 - Math.pow(1 - Math.min(1, t * 1.45), 3);
+        ctx.save();
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = Math.max(0.5, 3.5 * (1 - ring1Ease));
+        ctx.globalAlpha = Math.max(0, 0.85 * (1 - ring1Ease));
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10 + ring1Ease * 82, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        if (t > 0.08) {
+          const ring2Ease = 1 - Math.pow(1 - Math.min(1, (t - 0.08) * 1.5), 3);
+          ctx.save();
+          ctx.strokeStyle = "#FBBF24";
+          ctx.lineWidth = Math.max(0.5, 2.2 * (1 - ring2Ease));
+          ctx.globalAlpha = Math.max(0, 0.7 * (1 - ring2Ease));
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8 + ring2Ease * 56, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const pt = Math.min(1, t / p.life);
+          if (pt >= 1) continue;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.96;
+          p.vy = p.vy * 0.96 + 0.14;
+          p.rot += p.vrot;
+
+          const alpha = pt < 0.65 ? 1 : (1 - (pt - 0.65) / 0.35);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.fillStyle = p.color;
+          if (p.shape === 0) {
+            ctx.fillRect(-p.size, -p.size * 0.36, p.size * 2, p.size * 0.72);
+          } else if (p.shape === 1) {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(0, -p.size * 0.75);
+            ctx.lineTo(p.size * 0.6, 0);
+            ctx.lineTo(0, p.size * 0.75);
+            ctx.lineTo(-p.size * 0.6, 0);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        const rise = 1 - Math.pow(1 - t, 3);
+        const badgeAlpha = t < 0.15 ? (t / 0.15) : (t > 0.72 ? (1 - (t - 0.72) / 0.28) : 1);
+        const by = cy - 16 - rise * 48;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, badgeAlpha);
+        ctx.font = "700 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+        const tw = ctx.measureText(label).width;
+        const pw = tw + 22;
+        const ph = 28;
+        ctx.shadowColor = "rgba(15, 23, 42, 0.16)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = "#FFFFFF";
+        drawRoundedRect(cx - pw / 2, by - ph / 2, pw, ph, 14);
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = isIncome ? "rgba(16,185,129,0.45)" : "rgba(37,99,235,0.4)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = badgeColor;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, cx, by + 0.5);
+        ctx.restore();
+
+        if (t < 1) {
+          raf(frame);
+        } else {
+          ctx.clearRect(0, 0, vw, vh);
+          if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+        }
+      }
+
+      raf(frame);
+      setTimeout(() => { if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }, DURATION + 220);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  function openModal(title, msg, confirmLabel, onConfirm) {
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalMsg").textContent = msg;
+    document.getElementById("modalConfirm").textContent = confirmLabel || "Confirm";
+    modalCallback = onConfirm;
+    document.getElementById("modalBackdrop").classList.add("open");
+  }
+
+  function closeModal() {
+    document.getElementById("modalBackdrop").classList.remove("open");
+    modalCallback = null;
+  }
+
+  // ── Calculations ──
+  function computeMetrics() {
+    const totalIncome = state.income.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    const totalExpense = state.expenses.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    const netBalance = totalIncome - totalExpense;
+    const totalBudget = state.categories.reduce((s, c) => s + (c.budget === "" ? 0 : (Number(c.budget) || 0)), 0);
+    const budgetUsedPct = totalBudget > 0 ? totalExpense / totalBudget : 0;
+    const savingsRate = totalIncome > 0 ? netBalance / totalIncome : 0;
+
+    const spentByCat = {};
+    state.categories.forEach(c => { spentByCat[c.name] = 0; });
+    state.expenses.forEach(e => {
+      spentByCat[e.category] = (spentByCat[e.category] || 0) + (Number(e.amount) || 0);
+    });
+
+    const modeStats = state.modes.map(m => {
+      const rows = state.expenses.filter(e => e.mode === m);
+      const sum = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      return { mode: m, count: rows.length, spent: sum, share: totalExpense > 0 ? sum / totalExpense : 0 };
+    });
+
+    const sourceStats = state.sources.map(src => {
+      const rows = state.income.filter(i => i.source === src);
+      const sum = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      return { source: src, count: rows.length, earned: sum };
+    });
+
+    return { totalIncome, totalExpense, netBalance, totalBudget, budgetUsedPct, savingsRate, spentByCat, modeStats, sourceStats };
+  }
+
+  // ── Tab Switching ──
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + tab).classList.add("active");
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === tab);
+    });
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ── SVG Chart Builders (100% Offline, Crisp Retina) ──
+  function buildColumnChartSVG(items) {
+    const W = 420, H = 200, padL = 48, padR = 16, padT = 26, padB = 34;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxVal = Math.max(1, ...items.map(i => Math.abs(i.value)));
+    const step = plotW / items.length;
+    const barW = Math.min(62, step * 0.56);
+
+    let grid = "";
+    for (let g = 0; g <= 4; g++) {
+      const y = padT + (plotH * g) / 4;
+      const val = Math.round(maxVal * (1 - g / 4));
+      const lbl = val >= 1000 ? (val / 1000).toFixed(val % 1000 === 0 ? 0 : 1) + "k" : String(val);
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
+      grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748B">₹${lbl}</text>`;
+    }
+
+    let bars = "";
+    items.forEach((item, idx) => {
+      const h = (Math.abs(item.value) / maxVal) * plotH;
+      const x = padL + idx * step + (step - barW) / 2;
+      const y = padT + plotH - h;
+      bars += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, h)}" rx="5" fill="${item.color}"/>`;
+      bars += `<text x="${x + barW / 2}" y="${Math.max(14, y - 6)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F172A">${esc(fmtINR(item.value))}</text>`;
+      bars += `<text x="${x + barW / 2}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">${esc(item.label)}</text>`;
+    });
+
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${grid}<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#CBD5E1" stroke-width="1.2"/>${bars}</svg>`;
+  }
+
+  function buildBudgetBarSVG(m) {
+    const activeCats = state.categories.filter(c => (Number(c.budget) || 0) > 0 || (m.spentByCat[c.name] || 0) > 0);
+    const list = activeCats.length > 0 ? activeCats : state.categories.slice(0, 5);
+    const rowH = 30, padL = 112, padR = 54, padT = 10, padB = 12;
+    const W = 420;
+    const H = padT + padB + list.length * rowH;
+    const plotW = W - padL - padR;
+    const maxVal = Math.max(1, ...list.map(c => Math.max(Number(c.budget) || 0, m.spentByCat[c.name] || 0)));
+
+    let svg = "";
+    list.forEach((c, idx) => {
+      const y = padT + idx * rowH;
+      const bVal = Number(c.budget) || 0;
+      const sVal = m.spentByCat[c.name] || 0;
+      const bw = (bVal / maxVal) * plotW;
+      const sw = (sVal / maxVal) * plotW;
+      const shortName = c.name.length > 16 ? c.name.slice(0, 15) + "…" : c.name;
+      svg += `<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="10.5" font-weight="600" fill="#334155">${esc(shortName)}</text>`;
+      svg += `<rect x="${padL}" y="${y + 4}" width="${plotW}" height="16" rx="4" fill="#F1F5F9"/>`;
+      if (bVal > 0) svg += `<rect x="${padL}" y="${y + 3}" width="${Math.max(2, bw)}" height="8" rx="3" fill="#94A3B8"/>`;
+      if (sVal > 0) svg += `<rect x="${padL}" y="${y + 12}" width="${Math.max(2, sw)}" height="9" rx="3" fill="${bVal > 0 && sVal > bVal ? "#DC2626" : "#1B4D4E"}"/>`;
+      svg += `<text x="${W - padR + 6}" y="${y + 15}" text-anchor="start" font-size="10" font-weight="600" fill="#475569">${esc(fmtINR(sVal))}</text>`;
+    });
+
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
+  }
+
+  function buildDoughnutSVG(segments, centerLabel, centerValue) {
+    const nonZero = segments.filter(s => s.value > 0);
+    const total = nonZero.reduce((sum, s) => sum + s.value, 0);
+    const cx = 100, cy = 96, r = 68, strokeW = 28;
+    const circ = 2 * Math.PI * r;
+
+    if (total <= 0) {
+      return `<svg viewBox="0 0 200 192" style="max-width:210px;margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="${strokeW}"/>
+        <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="11" fill="#64748B">${esc(centerLabel)}</text>
+        <text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">No data yet</text>
+      </svg>`;
+    }
+
+    let offset = 0;
+    let arcs = "";
+    nonZero.forEach((seg, idx) => {
+      const frac = seg.value / total;
+      const len = frac * circ;
+      const color = seg.color || SLICE_COLORS[idx % SLICE_COLORS.length];
+      arcs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-dasharray="${len.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+      offset += len;
+    });
+
+    return `<svg viewBox="0 0 200 192" style="max-width:210px;margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+      ${arcs}
+      <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="10.5" fill="#64748B">${esc(centerLabel)}</text>
+      <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">${esc(centerValue)}</text>
+    </svg>`;
+  }
+
+  function buildHorizontalSimpleBarSVG(items, color) {
+    const W = 420, padL = 104, padR = 62, padT = 8, padB = 8, rowH = 26;
+    const H = padT + padB + Math.max(1, items.length) * rowH;
+    const plotW = W - padL - padR;
+    const maxVal = Math.max(1, ...items.map(i => i.value));
+    let svg = "";
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH;
+      const w = (it.value / maxVal) * plotW;
+      const name = it.label.length > 14 ? it.label.slice(0, 13) + "…" : it.label;
+      svg += `<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="10.5" font-weight="600" fill="#334155">${esc(name)}</text>`;
+      svg += `<rect x="${padL}" y="${y + 5}" width="${plotW}" height="14" rx="4" fill="#F1F5F9"/>`;
+      if (it.value > 0) svg += `<rect x="${padL}" y="${y + 5}" width="${Math.max(3, w)}" height="14" rx="4" fill="${color}"/>`;
+      svg += `<text x="${W - padR + 6}" y="${y + 15}" text-anchor="start" font-size="10" font-weight="700" fill="#334155">${esc(fmtINR(it.value))}</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
+  }
+
+  // ── Renderers ──
+  function renderDropdowns() {
+    const expCat = document.getElementById("expCat");
+    const prevCat = expCat.value;
+    expCat.innerHTML = state.categories.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+    if (state.categories.some(c => c.name === prevCat)) expCat.value = prevCat;
+
+    const expMode = document.getElementById("expMode");
+    const prevMode = expMode.value;
+    expMode.innerHTML = state.modes.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    if (state.modes.includes(prevMode)) expMode.value = prevMode;
+
+    const incSource = document.getElementById("incSource");
+    const prevSrc = incSource.value;
+    incSource.innerHTML = state.sources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    if (state.sources.includes(prevSrc)) incSource.value = prevSrc;
+
+    const catOpts = state.categories.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+    const modeOpts = state.modes.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    const recCat = document.getElementById("recCat");
+    const recMode = document.getElementById("recMode");
+    const ruleCat = document.getElementById("ruleCat");
+    if (recCat) recCat.innerHTML = catOpts;
+    if (recMode) recMode.innerHTML = modeOpts;
+    if (ruleCat) ruleCat.innerHTML = catOpts;
+  }
+
+  function renderOverview(m) {
+    const hasEx = !state.examplesCleared && (state.expenses.some(e => e.isExample) || state.income.some(i => i.isExample));
+    document.getElementById("exampleBanner").style.display = hasEx ? "flex" : "none";
+
+    const incCount = state.income.length;
+    const expCount = state.expenses.length;
+    const kpiHtml = `
+      <div class="kpi"><div class="kpi-top">Total Income</div><div class="kpi-val">${esc(fmtINR(m.totalIncome))}</div><div class="kpi-sub">${incCount} ${incCount === 1 ? "entry" : "entries"}</div></div>
+      <div class="kpi"><div class="kpi-top">Total Expenses</div><div class="kpi-val">${esc(fmtINR(m.totalExpense))}</div><div class="kpi-sub">${expCount} ${expCount === 1 ? "transaction" : "transactions"}</div></div>
+      <div class="kpi"><div class="kpi-top">Net Balance</div><div class="kpi-val ${m.netBalance >= 0 ? "pos" : "neg"}">${esc(fmtINR(m.netBalance))}</div><div class="kpi-sub">${m.totalIncome > 0 ? (m.savingsRate * 100).toFixed(1) + "% saved" : "Add income"}</div></div>
+      <div class="kpi"><div class="kpi-top">Budget Used</div><div class="kpi-val ${m.totalBudget > 0 && m.budgetUsedPct > 1 ? "neg" : ""}">${m.totalBudget > 0 ? (m.budgetUsedPct * 100).toFixed(1) + "%" : "—"}</div><div class="kpi-sub">${m.totalBudget > 0 ? esc(fmtINR(m.totalBudget - m.totalExpense)) + " left" : "Set in Setup"}</div></div>
+    `;
+    document.getElementById("kpiGrid").innerHTML = kpiHtml;
+
+    const cfBody = `
+      <tr><td>Total Income</td><td class="r">${esc(fmtINR(m.totalIncome))}</td><td class="r">${m.totalIncome > 0 ? "100.0%" : "0.0%"}</td><td class="c"><span class="pill ${m.totalIncome > 0 ? "pill-green" : "pill-amber"}">${m.totalIncome > 0 ? "Inflow" : "Pending"}</span></td></tr>
+      <tr><td>Total Expenses</td><td class="r">${esc(fmtINR(m.totalExpense))}</td><td class="r">${m.totalIncome > 0 ? ((m.totalExpense / m.totalIncome) * 100).toFixed(1) + "%" : "0.0%"}</td><td class="c"><span class="pill ${m.totalExpense <= m.totalIncome ? "pill-green" : "pill-red"}">${m.totalExpense <= m.totalIncome ? "Within Inc." : "Overspent"}</span></td></tr>
+      <tr class="total-row"><td>Net Balance</td><td class="r">${esc(fmtINR(m.netBalance))}</td><td class="r">${m.totalIncome > 0 ? (m.savingsRate * 100).toFixed(1) + "%" : "0.0%"}</td><td class="c"><span class="pill ${m.netBalance >= 0 ? "pill-green" : "pill-red"}">${m.netBalance >= 0 ? "Surplus" : "Deficit"}</span></td></tr>
+    `;
+    document.getElementById("cfTableBody").innerHTML = cfBody;
+
+    document.getElementById("chartCashFlow").innerHTML = buildColumnChartSVG([
+      { label: "Income", value: m.totalIncome, color: "#16A34A" },
+      { label: "Expenses", value: m.totalExpense, color: "#DC2626" },
+      { label: "Net Balance", value: m.netBalance, color: "#1B4D4E" }
+    ]);
+
+    document.getElementById("ovCatTotal").textContent = m.totalBudget > 0 ? `${fmtINR(m.totalExpense)} / ${fmtINR(m.totalBudget)}` : `Total spent: ${fmtINR(m.totalExpense)}`;
+    const maxSpent = Math.max(1, ...state.categories.map(c => m.spentByCat[c.name] || 0));
+    document.getElementById("catProgList").innerHTML = state.categories.map(c => {
+      const s = m.spentByCat[c.name] || 0;
+      const b = c.budget === "" ? 0 : (Number(c.budget) || 0);
+      const pct = b > 0 ? Math.min(100, (s / b) * 100) : Math.min(100, (s / maxSpent) * 100);
+      const barColor = b > 0 ? (s > b ? "#DC2626" : (s >= b * 0.8 ? "#D97706" : "#1B4D4E")) : "#2E7475";
+      const rightTxt = b > 0 ? `${fmtINR(s)} / ${fmtINR(b)}` : fmtINR(s);
+      return `<div class="prog-row">
+        <div class="prog-top"><span class="prog-name">${esc(c.name)}</span><span class="prog-nums">${esc(rightTxt)}</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${pct.toFixed(1)}%;background:${barColor}"></div></div>
+      </div>`;
+    }).join("");
+
+    document.getElementById("chartBudgetBar").innerHTML = buildBudgetBarSVG(m);
+
+    const modeSegs = m.modeStats.map((ms, i) => ({
+      label: ms.mode, value: ms.spent, color: SLICE_COLORS[i % SLICE_COLORS.length]
+    }));
+    document.getElementById("chartModeDoughnut").innerHTML = buildDoughnutSVG(modeSegs, "Total Spent", fmtINR(m.totalExpense));
+    document.getElementById("modeLegend").innerHTML = modeSegs.map(seg =>
+      `<span class="legend-item"><span class="legend-dot" style="background:${seg.color}"></span>${esc(seg.label)}${m.totalExpense > 0 && seg.value > 0 ? " (" + ((seg.value / m.totalExpense) * 100).toFixed(0) + "%)" : ""}</span>`
+    ).join("");
+
+    document.getElementById("modeTableBody").innerHTML = m.modeStats.map(ms =>
+      `<tr><td>${esc(ms.mode)}</td><td class="r">${ms.count}</td><td class="r">${esc(fmtINR(ms.spent))}</td><td class="r">${(ms.share * 100).toFixed(1)}%</td></tr>`
+    ).join("") + `<tr class="total-row"><td>Total</td><td class="r">${expCount}</td><td class="r">${esc(fmtINR(m.totalExpense))}</td><td class="r">${m.totalExpense > 0 ? "100.0%" : "0.0%"}</td></tr>`;
+  }
+
+  function renderExpenses(m) {
+    document.getElementById("expSummaryMeta").textContent = `${state.expenses.length} items • ${fmtINR(m.totalExpense)}`;
+    const chips = ["ALL", ...state.categories.map(c => c.name)];
+    document.getElementById("expFilterChips").innerHTML = chips.map(ch =>
+      `<button type="button" class="chip ${expFilterCat === ch ? "active" : ""}" data-filter-cat="${esc(ch)}">${ch === "ALL" ? "All" : esc(ch)}</button>`
+    ).join("");
+
+    const q = (document.getElementById("expSearch").value || "").trim().toLowerCase();
+    const filtered = state.expenses
+      .filter(e => expFilterCat === "ALL" || e.category === expFilterCat)
+      .filter(e => !q || (e.note + " " + e.category + " " + e.mode + " " + e.date).toLowerCase().includes(q))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+    const fSum = filtered.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    document.getElementById("expFilteredMeta").textContent = `${filtered.length} shown • ${fmtINR(fSum)}`;
+    const maxAmt = Math.max(1, ...filtered.map(e => Number(e.amount) || 0));
+
+    if (!filtered.length) {
+      document.getElementById("expList").innerHTML = `<div class="empty">No expenses logged yet. Add one above!</div>`;
+      return;
+    }
+
+    document.getElementById("expList").innerHTML = filtered.map(e => {
+      const pct = Math.max(3, ((Number(e.amount) || 0) / maxAmt) * 100);
+      return `<div class="tx-item ${e.isExample ? "example" : ""}">
+        <div class="tx-bar" style="width:${pct.toFixed(1)}%;background:#DC2626"></div>
+        <div class="tx-left">
+          <div class="tx-title">${esc(e.category)} ${e.isExample ? '<span class="pill pill-amber">Example</span>' : ""}</div>
+          ${e.note ? `<div class="tx-note">${esc(e.note)}</div>` : ""}
+          <div class="tx-meta"><span>${esc(e.date)}</span><span>•</span><span>${esc(e.mode)}</span><span>•</span><span>${esc(monthLabel(e.date))}</span></div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amt exp">-${esc(fmtINR(e.amount))}</div>
+          <div class="tx-actions">
+            <button type="button" class="icon-btn" data-edit-exp="${esc(e.id)}">Edit</button>
+            <button type="button" class="icon-btn del" data-del-exp="${esc(e.id)}">Del</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderIncome(m) {
+    document.getElementById("incSummaryMeta").textContent = `${state.income.length} entries • ${fmtINR(m.totalIncome)}`;
+    document.getElementById("chartIncomeSource").innerHTML = buildHorizontalSimpleBarSVG(
+      m.sourceStats.map(s => ({ label: s.source, value: s.earned })), "#16A34A"
+    );
+
+    const sorted = [...state.income].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    document.getElementById("incFilteredMeta").textContent = `${sorted.length} entries`;
+    const maxAmt = Math.max(1, ...sorted.map(i => Number(i.amount) || 0));
+
+    if (!sorted.length) {
+      document.getElementById("incList").innerHTML = `<div class="empty">No income entries yet. Add one above!</div>`;
+      return;
+    }
+
+    document.getElementById("incList").innerHTML = sorted.map(inc => {
+      const pct = Math.max(3, ((Number(inc.amount) || 0) / maxAmt) * 100);
+      return `<div class="tx-item ${inc.isExample ? "example" : ""}">
+        <div class="tx-bar" style="width:${pct.toFixed(1)}%;background:#16A34A"></div>
+        <div class="tx-left">
+          <div class="tx-title">${esc(inc.source)} ${inc.isExample ? '<span class="pill pill-amber">Example</span>' : ""}</div>
+          ${inc.note ? `<div class="tx-note">${esc(inc.note)}</div>` : ""}
+          <div class="tx-meta"><span>${esc(inc.date)}</span><span>•</span><span>${esc(monthLabel(inc.date))}</span></div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amt inc">+${esc(fmtINR(inc.amount))}</div>
+          <div class="tx-actions">
+            <button type="button" class="icon-btn" data-edit-inc="${esc(inc.id)}">Edit</button>
+            <button type="button" class="icon-btn del" data-del-inc="${esc(inc.id)}">Del</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderBudgetMixChart(m) {
+    const mixSegs = state.categories.map((c, i) => ({
+      label: c.name, value: Number(c.budget) || 0, color: SLICE_COLORS[i % SLICE_COLORS.length]
+    })).filter(s => s.value > 0);
+    const chartEl = document.getElementById("chartBudgetMix");
+    const legEl = document.getElementById("budgetMixLegend");
+    if (chartEl) chartEl.innerHTML = buildDoughnutSVG(mixSegs, "Planned Budget", fmtINR(m.totalBudget));
+    if (legEl) {
+      legEl.innerHTML = mixSegs.length
+        ? mixSegs.map(seg => `<span class="legend-item"><span class="legend-dot" style="background:${seg.color}"></span>${esc(seg.label)} (${m.totalBudget > 0 ? ((seg.value / m.totalBudget) * 100).toFixed(0) : 0}%)</span>`).join("")
+        : `<span class="card-meta">Enter budget amounts above to see your planned mix.</span>`;
+    }
+  }
+
+  function renderSetup(m) {
+    document.getElementById("setupBudgetTotal").textContent = `Total Budget: ${fmtINR(m.totalBudget)}`;
+    document.getElementById("setupCatList").innerHTML = state.categories.map((c, idx) => `
+      <div class="setup-row">
+        <input type="text" value="${esc(c.name)}" data-cat-name-idx="${idx}" aria-label="Category name">
+        <input type="number" class="num" min="0" step="100" value="${esc(c.budget)}" placeholder="Budget ₹" data-cat-budget-idx="${idx}" aria-label="Monthly budget">
+        <button type="button" class="icon-btn del" data-del-cat-idx="${idx}">Del</button>
+      </div>
+    `).join("");
+
+    renderBudgetMixChart(m);
+
+    document.getElementById("setupModeList").innerHTML = state.modes.map((md, idx) =>
+      `<span class="tag-pill">${esc(md)} <button type="button" data-del-mode-idx="${idx}" aria-label="Remove mode">&times;</button></span>`
+    ).join("");
+    document.getElementById("setupSourceList").innerHTML = state.sources.map((src, idx) =>
+      `<span class="tag-pill">${esc(src)} <button type="button" data-del-source-idx="${idx}" aria-label="Remove source">&times;</button></span>`
+    ).join("");
+  }
+
+  function renderArchives() {
+    document.getElementById("archiveCount").textContent = `${state.archives.length} saved`;
+    if (!state.archives.length) {
+      document.getElementById("archiveList").innerHTML = `<div class="empty">No monthly archives saved yet. Snapshot your current month above!</div>`;
+      return;
+    }
+    document.getElementById("archiveList").innerHTML = [...state.archives].reverse().map(a => `
+      <div class="arch-card">
+        <div class="arch-top">
+          <span class="arch-name">${esc(a.label)}</span>
+          <span class="pill pill-neutral">${esc(a.savedAt)}</span>
+        </div>
+        <div class="arch-stats">
+          <div class="arch-stat"><small>Income</small><b>${esc(fmtINR(a.summary.income))}</b></div>
+          <div class="arch-stat"><small>Expenses</small><b>${esc(fmtINR(a.summary.expenses))}</b></div>
+          <div class="arch-stat"><small>Net</small><b>${esc(fmtINR(a.summary.net))}</b></div>
+        </div>
+        <div class="btn-row" style="margin-top:2px;">
+          <button type="button" class="btn btn-secondary btn-sm" data-restore-arch="${esc(a.id)}">Restore</button>
+          <button type="button" class="btn btn-primary btn-sm" data-excel-arch="${esc(a.id)}">Export .xls</button>
+          <button type="button" class="btn btn-danger btn-sm" data-del-arch="${esc(a.id)}">Delete</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderAll() {
+    renderDropdowns();
+    const m = computeMetrics();
+    renderOverview(m);
+    renderExpenses(m);
+    renderIncome(m);
+    renderSetup(m);
+    renderAutomation();
+    renderArchives();
+  }
+
+  // ── Smart Auto-Categorization, Bank Statement Upload & 1-Tap Recurring Bills ──
+  let rawStmtRows = [];
+  let stmtHeaderIdx = 0;
+  let parsedStmtQueue = [];
+
+  function suggestCategory(text) {
+    const low = String(text || "").toLowerCase();
+    const rules = Array.isArray(state.rules) ? state.rules : [];
+    for (const r of rules) {
+      if (r.keyword && low.includes(r.keyword.toLowerCase())) {
+        if (state.categories.some(c => c.name === r.category)) return r.category;
+      }
+    }
+    return state.categories[0] ? state.categories[0].name : "Miscellaneous";
+  }
+
+  function detectMode(text) {
+    const low = String(text || "").toLowerCase();
+    if (low.includes("upi") || low.includes("vpa") || low.includes("gpay") || low.includes("phonepe") || low.includes("paytm")) {
+      return state.modes.includes("UPI") ? "UPI" : state.modes[0];
+    }
+    if (low.includes("credit card") || low.includes("cc ") || low.includes("pos") || low.includes("card")) {
+      return state.modes.includes("Credit Card") ? "Credit Card" : state.modes[0];
+    }
+    if (low.includes("debit card") || low.includes("atm")) {
+      return state.modes.includes("Debit Card") ? "Debit Card" : state.modes[0];
+    }
+    if (low.includes("net banking") || low.includes("neft") || low.includes("imps") || low.includes("rtgs") || low.includes("ach") || low.includes("ecs")) {
+      return state.modes.includes("Net Banking") ? "Net Banking" : state.modes[0];
+    }
+    if (low.includes("wallet")) {
+      return state.modes.includes("Wallet") ? "Wallet" : state.modes[0];
+    }
+    return state.modes[0] || "UPI";
+  }
+
+  function cleanAmount(raw) {
+    if (raw == null || raw === "") return 0;
+    const s = String(raw).replace(/[₹RsINR,\s"]/gi, "").replace(/[()]/g, "");
+    const n = parseFloat(s);
+    return isFinite(n) ? Math.abs(n) : 0;
+  }
+
+  function findHeaderRowIndex(rows) {
+    let bestIdx = 0;
+    let bestScore = -1;
+    for (let i = 0; i < Math.min(rows.length, 30); i++) {
+      const cells = (rows[i] || []).map(normHeader);
+      let score = 0;
+      if (cells.some(c => c.includes("date"))) score += 3;
+      if (cells.some(c => c.includes("narr") || c.includes("desc") || c.includes("partic") || c.includes("detail") || c.includes("remark") || c.includes("merchant"))) score += 3;
+      if (cells.some(c => c.includes("debit") || c.includes("withdraw") || c.includes("amount") || c.includes("dr"))) score += 2;
+      if (cells.some(c => c.includes("credit") || c.includes("deposit") || c.includes("cr"))) score += 1;
+      if (score > bestScore) { bestScore = score; bestIdx = i; }
+    }
+    return bestIdx;
+  }
+
+  function populateColumnMapper(headers) {
+    const opts = (allowNone) => (allowNone ? '<option value="-1">(None)</option>' : "") +
+      headers.map((h, i) => `<option value="${i}">${esc(h || ("Col " + (i + 1)))}</option>`).join("");
+
+    const mDate = document.getElementById("mapDate");
+    const mDesc = document.getElementById("mapDesc");
+    const mDeb = document.getElementById("mapDebit");
+    const mCred = document.getElementById("mapCredit");
+
+    mDate.innerHTML = opts(false);
+    mDesc.innerHTML = opts(false);
+    mDeb.innerHTML = opts(false);
+    mCred.innerHTML = opts(true);
+
+    const nh = headers.map(normHeader);
+    const iDate = nh.findIndex(x => x.includes("date"));
+    const iDesc = nh.findIndex(x => x.includes("narr") || x.includes("desc") || x.includes("partic") || x.includes("detail") || x.includes("remark") || x.includes("merchant"));
+    const iDeb = nh.findIndex(x => x.includes("debit") || x.includes("withdraw") || (x.includes("amount") && !x.includes("balance")));
+    const iCred = nh.findIndex(x => x.includes("credit") || x.includes("deposit"));
+
+    if (iDate >= 0) mDate.value = String(iDate);
+    if (iDesc >= 0) mDesc.value = String(iDesc);
+    if (iDeb >= 0) mDeb.value = String(iDeb);
+    if (iCred >= 0) mCred.value = String(iCred);
+  }
+
+  function buildStmtPreview() {
+    const iDate = Number(document.getElementById("mapDate").value);
+    const iDesc = Number(document.getElementById("mapDesc").value);
+    const iDeb = Number(document.getElementById("mapDebit").value);
+    const iCred = Number(document.getElementById("mapCredit").value);
+    const includeCredits = document.getElementById("chkImportCredits").checked;
+
+    const expKeys = new Set(state.expenses.map(e => `${e.date}|${Number(e.amount).toFixed(2)}|${(e.note || "").toLowerCase().slice(0, 18)}`));
+    const incKeys = new Set(state.income.map(i => `${i.date}|${Number(i.amount).toFixed(2)}|${(i.note || "").toLowerCase().slice(0, 18)}`));
+
+    parsedStmtQueue = [];
+    for (let r = stmtHeaderIdx + 1; r < rawStmtRows.length; r++) {
+      const row = rawStmtRows[r];
+      if (!row || !row.length) continue;
+      const dtRaw = row[iDate];
+      if (!dtRaw) continue;
+      const desc = String(row[iDesc] || "").trim().replace(/\s+/g, " ");
+      if (!desc) continue;
+
+      const dateISO = excelSerialToISO(dtRaw);
+      const debVal = iDeb >= 0 ? cleanAmount(row[iDeb]) : 0;
+      const credVal = iCred >= 0 ? cleanAmount(row[iCred]) : 0;
+
+      // Single-column signed amount handling
+      const rawDebStr = iDeb >= 0 ? String(row[iDeb] || "") : "";
+      const isSignedCredit = iCred < 0 && (/\bcr\b/i.test(rawDebStr) || rawDebStr.trim().startsWith("+"));
+
+      if (debVal > 0 && !isSignedCredit) {
+        const key = `${dateISO}|${debVal.toFixed(2)}|${desc.toLowerCase().slice(0, 18)}`;
+        const isDup = expKeys.has(key);
+        parsedStmtQueue.push({
+          checked: !isDup,
+          isDup,
+          kind: "expense",
+          date: dateISO,
+          amount: debVal,
+          mode: detectMode(desc),
+          note: desc.slice(0, 80),
+          category: suggestCategory(desc)
+        });
+      } else if (includeCredits && (credVal > 0 || (debVal > 0 && isSignedCredit))) {
+        const amt = credVal > 0 ? credVal : debVal;
+        const key = `${dateISO}|${amt.toFixed(2)}|${desc.toLowerCase().slice(0, 18)}`;
+        const isDup = incKeys.has(key);
+        parsedStmtQueue.push({
+          checked: !isDup,
+          isDup,
+          kind: "income",
+          date: dateISO,
+          amount: amt,
+          mode: "Bank",
+          note: desc.slice(0, 80),
+          category: state.sources.includes("Salary") && /salary/i.test(desc) ? "Salary"
+            : (/refund|reversal/i.test(desc) && state.sources.includes("Refund") ? "Refund"
+            : (state.sources[0] || "Other"))
+        });
+      }
+    }
+    renderStmtPreview();
+  }
+
+  function renderStmtPreview() {
+    const wrap = document.getElementById("stmtPreviewWrap");
+    const list = document.getElementById("stmtPreviewList");
+    const meta = document.getElementById("stmtPreviewMeta");
+    if (!parsedStmtQueue.length) {
+      wrap.style.display = "none";
+      list.innerHTML = "";
+      return;
+    }
+    wrap.style.display = "block";
+    const selCount = parsedStmtQueue.filter(x => x.checked).length;
+    const dupCount = parsedStmtQueue.filter(x => x.isDup).length;
+    meta.textContent = `${selCount} of ${parsedStmtQueue.length} selected` + (dupCount ? ` • ${dupCount} duplicate${dupCount === 1 ? "" : "s"} skipped` : "");
+
+    const showRows = parsedStmtQueue.slice(0, 150);
+    list.innerHTML = showRows.map((item, idx) => `
+      <div class="parse-row" style="${item.isDup ? "opacity:0.62;" : ""}">
+        <div class="parse-row-top">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;cursor:pointer;">
+            <input type="checkbox" ${item.checked ? "checked" : ""} data-stmt-chk="${idx}" style="width:auto;">
+            <span class="pill ${item.kind === "income" ? "pill-green" : "pill-red"}">${item.kind === "income" ? "+" : "-"}${esc(fmtINR(item.amount))}</span>
+            ${item.isDup ? '<span class="pill pill-amber">Duplicate</span>' : ""}
+          </label>
+          <span class="card-meta">${esc(item.date)}</span>
+        </div>
+        <div class="parse-row-grid">
+          <input type="text" value="${esc(item.note)}" data-stmt-note="${idx}" aria-label="Description">
+          <select data-stmt-cat="${idx}" aria-label="Category">${(item.kind === "income" ? state.sources : state.categories.map(c => c.name)).map(opt => `<option value="${esc(opt)}" ${opt === item.category ? "selected" : ""}>${esc(opt)}</option>`).join("")}</select>
+        </div>
+      </div>
+    `).join("") + (parsedStmtQueue.length > 150 ? `<div class="card-meta" style="text-align:center;">Showing first 150 of ${parsedStmtQueue.length} rows (all selected rows will import).</div>` : "");
+  }
+
+  function renderAutomation() {
+    if (!Array.isArray(state.recurring)) state.recurring = [];
+    if (!Array.isArray(state.rules)) state.rules = [];
+
+    const recMeta = document.getElementById("recCountMeta");
+    const recQuick = document.getElementById("recQuickList");
+    const postBtn = document.getElementById("btnPostAllRec");
+    if (recMeta) recMeta.textContent = `${state.recurring.length} saved`;
+    if (recQuick) {
+      if (!state.recurring.length) {
+        recQuick.innerHTML = `<div class="card-meta" style="margin-bottom:6px;">No recurring bills yet. Add Rent, SIP, EMI, or OTT in Setup once to post them all in 1 tap.</div>`;
+        if (postBtn) postBtn.disabled = true;
+      } else {
+        if (postBtn) postBtn.disabled = false;
+        const tot = state.recurring.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        recQuick.innerHTML = `<div class="card-meta" style="margin-bottom:4px;">Ready to post <b>${state.recurring.length}</b> bills totaling <b>${esc(fmtINR(tot))}</b> with today's date.</div>`;
+      }
+    }
+
+    const setupRec = document.getElementById("setupRecList");
+    if (setupRec) {
+      setupRec.innerHTML = state.recurring.length
+        ? state.recurring.map((r, i) => `
+          <div class="rec-item">
+            <div>
+              <div style="font-weight:700;font-size:13px;">${esc(r.name)}</div>
+              <div class="card-meta">${esc(r.category)} • ${esc(r.mode)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <b style="font-variant-numeric:tabular-nums;">${esc(fmtINR(r.amount))}</b>
+              <button type="button" class="icon-btn del" data-del-rec="${i}">Del</button>
+            </div>
+          </div>
+        `).join("")
+        : `<div class="card-meta">No recurring bills saved yet.</div>`;
+    }
+
+    const setupRules = document.getElementById("setupRuleList");
+    if (setupRules) {
+      setupRules.innerHTML = state.rules.slice(0, 60).map((r, i) => `
+        <div class="rule-item">
+          <span><b>${esc(r.keyword)}</b> &rarr; ${esc(r.category)}</span>
+          <button type="button" class="icon-btn del" data-del-rule="${i}">&times;</button>
+        </div>
+      `).join("");
+    }
+  }
+
+  // Bank Statement Upload Events
+  document.getElementById("btnUploadStmt").addEventListener("click", () => {
+    document.getElementById("stmtFileInput").click();
+  });
+
+  document.getElementById("btnClearStmt").addEventListener("click", () => {
+    rawStmtRows = [];
+    parsedStmtQueue = [];
+    document.getElementById("stmtMapperWrap").style.display = "none";
+    document.getElementById("stmtPreviewWrap").style.display = "none";
+    document.getElementById("btnClearStmt").style.display = "none";
+    document.getElementById("stmtFileInput").value = "";
+  });
+
+  document.getElementById("stmtFileInput").addEventListener("change", async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    try {
+      const name = file.name.toLowerCase();
+      let rows = [];
+      if (name.endsWith(".xlsx")) {
+        const sheets = await parseXlsxWorkbook(await file.arrayBuffer());
+        const firstKey = Object.keys(sheets)[0];
+        rows = firstKey ? sheets[firstKey] : [];
+      } else if (name.endsWith(".xls") || name.endsWith(".xml")) {
+        const txt = await file.text();
+        if (txt.trim().startsWith("<")) {
+          const sheets = parseSpreadsheetML(txt);
+          const firstKey = Object.keys(sheets)[0];
+          rows = firstKey ? sheets[firstKey] : [];
+        } else {
+          rows = parseCsvText(txt);
+        }
+      } else {
+        rows = parseCsvText(await file.text());
+      }
+      if (rows.length < 2) { showToast("No transaction rows found in file"); return; }
+      rawStmtRows = rows;
+      stmtHeaderIdx = findHeaderRowIndex(rows);
+      populateColumnMapper(rows[stmtHeaderIdx] || []);
+      document.getElementById("stmtMapperWrap").style.display = "block";
+      document.getElementById("btnClearStmt").style.display = "inline-flex";
+      buildStmtPreview();
+      showToast(`Loaded ${file.name} (${parsedStmtQueue.length} txns found)`);
+    } catch (err) {
+      showToast("Could not read statement: " + err.message);
+    }
+    ev.target.value = "";
+  });
+
+  document.getElementById("btnRefreshStmtPreview").addEventListener("click", buildStmtPreview);
+  document.getElementById("chkImportCredits").addEventListener("change", buildStmtPreview);
+
+  document.getElementById("btnToggleAllStmt").addEventListener("click", () => {
+    const allChecked = parsedStmtQueue.every(x => x.checked);
+    parsedStmtQueue.forEach(x => { x.checked = !allChecked; });
+    renderStmtPreview();
+  });
+
+  document.getElementById("stmtPreviewList").addEventListener("change", (ev) => {
+    const t = ev.target;
+    if (t.hasAttribute("data-stmt-chk")) {
+      parsedStmtQueue[Number(t.getAttribute("data-stmt-chk"))].checked = t.checked;
+      const selCount = parsedStmtQueue.filter(x => x.checked).length;
+      document.getElementById("stmtPreviewMeta").textContent = `${selCount} of ${parsedStmtQueue.length} selected`;
+    }
+    if (t.hasAttribute("data-stmt-cat")) parsedStmtQueue[Number(t.getAttribute("data-stmt-cat"))].category = t.value;
+  });
+  document.getElementById("stmtPreviewList").addEventListener("input", (ev) => {
+    const t = ev.target;
+    if (t.hasAttribute("data-stmt-note")) parsedStmtQueue[Number(t.getAttribute("data-stmt-note"))].note = t.value;
+  });
+
+  document.getElementById("btnImportStmt").addEventListener("click", () => {
+    const selected = parsedStmtQueue.filter(x => x.checked && x.amount > 0);
+    if (!selected.length) { showToast("Select at least 1 transaction"); return; }
+    let eCnt = 0, iCnt = 0;
+    selected.forEach(s => {
+      if (s.kind === "income") {
+        state.income.push({
+          id: uid("in"),
+          date: s.date || todayStr(),
+          source: s.category,
+          amount: s.amount,
+          note: s.note.trim(),
+          isExample: false
+        });
+        iCnt++;
+      } else {
+        state.expenses.push({
+          id: uid("ex"),
+          date: s.date || todayStr(),
+          category: s.category,
+          amount: s.amount,
+          mode: s.mode,
+          note: s.note.trim(),
+          isExample: false
+        });
+        eCnt++;
+      }
+    });
+    rawStmtRows = [];
+    parsedStmtQueue = [];
+    document.getElementById("stmtMapperWrap").style.display = "none";
+    document.getElementById("stmtPreviewWrap").style.display = "none";
+    document.getElementById("btnClearStmt").style.display = "none";
+    saveState();
+    renderAll();
+    showToast(`Imported ${eCnt} expenses & ${iCnt} income entries`);
+  });
+
+    // Auto-suggest category live while typing manual Expense Note
+  document.getElementById("expNote").addEventListener("input", (ev) => {
+    if (document.getElementById("expEditId").value) return;
+    const text = ev.target.value || "";
+    if (text.length < 3) return;
+    const low = text.toLowerCase();
+    const match = (state.rules || []).find(r => r.keyword && low.includes(r.keyword.toLowerCase()));
+    if (match && state.categories.some(c => c.name === match.category)) {
+      document.getElementById("expCat").value = match.category;
+    }
+  });
+
+  // Recurring Bills Actions
+  document.getElementById("btnManageRec").addEventListener("click", () => switchTab("setup"));
+  document.getElementById("btnAddRec").addEventListener("click", () => {
+    const name = document.getElementById("recName").value.trim();
+    const amt = Number(document.getElementById("recAmount").value) || 0;
+    const cat = document.getElementById("recCat").value;
+    const mode = document.getElementById("recMode").value;
+    if (!name || amt <= 0) { showToast("Enter bill name and amount"); return; }
+    state.recurring.push({ id: uid("rec"), name, amount: amt, category: cat, mode });
+    document.getElementById("recName").value = "";
+    document.getElementById("recAmount").value = "";
+    saveState();
+    renderAll();
+    showToast("Saved recurring bill: " + name);
+  });
+  document.getElementById("setupRecList").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-del-rec]");
+    if (!btn) return;
+    state.recurring.splice(Number(btn.getAttribute("data-del-rec")), 1);
+    saveState();
+    renderAll();
+    showToast("Recurring bill removed");
+  });
+  document.getElementById("btnPostAllRec").addEventListener("click", () => {
+    if (!state.recurring.length) { showToast("Add recurring bills in Setup first"); return; }
+    const dt = todayStr();
+    state.recurring.forEach(r => {
+      state.expenses.push({
+        id: uid("ex"),
+        date: dt,
+        category: r.category,
+        amount: Number(r.amount) || 0,
+        mode: r.mode,
+        note: r.name + " (Recurring)",
+        isExample: false
+      });
+    });
+    saveState();
+    renderAll();
+    showToast(`Posted ${state.recurring.length} recurring bills`);
+  });
+
+  // Smart Rules Actions
+  document.getElementById("btnAddRule").addEventListener("click", () => {
+    const kw = document.getElementById("ruleKeyword").value.trim().toLowerCase();
+    const cat = document.getElementById("ruleCat").value;
+    if (!kw) { showToast("Enter a keyword"); return; }
+    state.rules.unshift({ keyword: kw, category: cat });
+    document.getElementById("ruleKeyword").value = "";
+    saveState();
+    renderAll();
+    showToast(`Rule added: ${kw} → ${cat}`);
+  });
+  document.getElementById("setupRuleList").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-del-rule]");
+    if (!btn) return;
+    state.rules.splice(Number(btn.getAttribute("data-del-rule")), 1);
+    saveState();
+    renderAll();
+  });
+
+  // ── Downloads / Offline Excel SpreadsheetML Export ──
+  let pendingExportFile = null;
+
+  function buildExcelTSV(data) {
+    const lines = [];
+    lines.push(["=== EXPENSES ===", "Date", "Category", "Amount", "Mode", "Notes", "Month"].join("\t"));
+    data.expenses.forEach(e => lines.push(["", e.date, e.category, e.amount, e.mode, (e.note || "").replace(/[\t\r\n]+/g, " "), monthLabel(e.date)].join("\t")));
+    lines.push("");
+    lines.push(["=== INCOME ===", "Date", "Source", "Amount", "Notes", "Month"].join("\t"));
+    data.income.forEach(i => lines.push(["", i.date, i.source, i.amount, (i.note || "").replace(/[\t\r\n]+/g, " "), monthLabel(i.date)].join("\t")));
+    lines.push("");
+    lines.push(["=== BUDGETS ===", "Category", "Budget"].join("\t"));
+    data.categories.forEach(c => lines.push(["", c.name, c.budget === "" ? 0 : c.budget].join("\t")));
+    return lines.join("\n");
+  }
+
+  function showExportFallback(title, note, textContent, filename, mime, rawFileContent) {
+    document.getElementById("exportFallbackTitle").textContent = title;
+    document.getElementById("exportFallbackNote").textContent = note;
+    document.getElementById("exportFallbackText").value = textContent;
+    const shareBtn = document.getElementById("btnShareExport");
+    pendingExportFile = null;
+    try {
+      if (typeof File === "function" && navigator.canShare) {
+        const f = new File([rawFileContent != null ? rawFileContent : textContent], filename || "export.txt", { type: mime || "text/plain" });
+        if (navigator.canShare({ files: [f] })) {
+          pendingExportFile = f;
+          shareBtn.style.display = "inline-flex";
+        } else {
+          shareBtn.style.display = "none";
+        }
+      } else {
+        shareBtn.style.display = "none";
+      }
+    } catch (e) {
+      shareBtn.style.display = "none";
+    }
+    document.getElementById("exportFallbackBackdrop").classList.add("open");
+  }
+
+  let pendingDownloadMeta = null;
+
+  function performDirectBlobDownload(filename, content, mime) {
+    try {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast("Downloaded " + filename);
+    } catch (e) {
+      showToast("Direct download blocked — use Copy or Share");
+    }
+  }
+
+  function triggerDownload(filename, content, mime, fallbackText) {
+    pendingDownloadMeta = { filename, content, mime };
+    showExportFallback(
+      "Export Ready — " + filename,
+      "Use Copy for Excel / Sheets (works everywhere with zero warnings), Share / Save to Files, or Download File if using Chrome/Safari.",
+      fallbackText != null ? fallbackText : content,
+      filename,
+      mime,
+      content
+    );
+  }
+
+  function generateSpreadsheetML(data, titleLabel) {
+    const catCount = data.categories.length;
+    const expRows = data.expenses;
+    const incRows = data.income;
+    const expLastRow = Math.max(6, 5 + expRows.length);
+    const incLastRow = Math.max(6, 5 + incRows.length);
+    const setupCatLast = 5 + catCount;
+
+    const xmlHead = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles>
+ <Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
+ <Style ss:ID="Banner"><Font ss:Bold="1" ss:Size="14" ss:Color="#FFFFFF"/><Interior ss:Color="#1B4D4E" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/></Style>
+ <Style ss:ID="Hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#2E7475" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/></Style>
+ <Style ss:ID="Total"><Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/></Style>
+ <Style ss:ID="Cur"><NumberFormat ss:Format="&quot;₹&quot;#,##0;(&quot;₹&quot;#,##0);&quot;-&quot;"/></Style>
+ <Style ss:ID="CurTot"><Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/><NumberFormat ss:Format="&quot;₹&quot;#,##0;(&quot;₹&quot;#,##0);&quot;-&quot;"/></Style>
+</Styles>`;
+
+    // Sheet 1: Overview
+    let ovXml = `<Worksheet ss:Name="Overview"><Table>
+<Column ss:Width="150"/><Column ss:Width="95"/><Column ss:Width="95"/><Column ss:Width="95"/>
+<Row ss:Height="28"><Cell ss:MergeAcross="3" ss:StyleID="Banner"><Data ss:Type="String">${xmlEsc(titleLabel || "Expenses & Budget Overview")}</Data></Cell></Row>
+<Row/>
+<Row><Cell ss:StyleID="Hdr"><Data ss:Type="String">Summary Metric</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Amount (₹)</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Status</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Notes</Data></Cell></Row>
+<Row><Cell><Data ss:Type="String">Total Income</Data></Cell><Cell ss:StyleID="Cur" ss:Formula="=SUM(Income!R6C3:R${incLastRow}C3)"><Data ss:Type="Number">0</Data></Cell><Cell><Data ss:Type="String">Inflow</Data></Cell><Cell><Data ss:Type="String">${incRows.length} entries</Data></Cell></Row>
+<Row><Cell><Data ss:Type="String">Total Expenses</Data></Cell><Cell ss:StyleID="Cur" ss:Formula="=SUM(Expenses!R6C3:R${expLastRow}C3)"><Data ss:Type="Number">0</Data></Cell><Cell><Data ss:Type="String">Outflow</Data></Cell><Cell><Data ss:Type="String">${expRows.length} transactions</Data></Cell></Row>
+<Row><Cell ss:StyleID="Total"><Data ss:Type="String">Net Balance</Data></Cell><Cell ss:StyleID="CurTot" ss:Formula="=R[-2]C-R[-1]C"><Data ss:Type="Number">0</Data></Cell><Cell ss:StyleID="Total"><Data ss:Type="String">Auto</Data></Cell><Cell ss:StyleID="Total"><Data ss:Type="String">Income - Expenses</Data></Cell></Row>
+<Row/>
+<Row><Cell ss:StyleID="Hdr"><Data ss:Type="String">Category</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Budget (₹)</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Spent (₹)</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Left (₹)</Data></Cell></Row>`;
+    data.categories.forEach((c, idx) => {
+      const rSetup = 6 + idx;
+      ovXml += `<Row><Cell ss:Formula="='Budget &amp; Setup'!R${rSetup}C1"><Data ss:Type="String">${xmlEsc(c.name)}</Data></Cell><Cell ss:StyleID="Cur" ss:Formula="='Budget &amp; Setup'!R${rSetup}C2"><Data ss:Type="Number">${Number(c.budget) || 0}</Data></Cell><Cell ss:StyleID="Cur" ss:Formula="='Budget &amp; Setup'!R${rSetup}C3"><Data ss:Type="Number">0</Data></Cell><Cell ss:StyleID="Cur" ss:Formula="=RC[-2]-RC[-1]"><Data ss:Type="Number">0</Data></Cell></Row>`;
+    });
+    ovXml += `<Row><Cell ss:StyleID="Total"><Data ss:Type="String">Total</Data></Cell><Cell ss:StyleID="CurTot" ss:Formula="=SUM(R[-${catCount}]C:R[-1]C)"><Data ss:Type="Number">0</Data></Cell><Cell ss:StyleID="CurTot" ss:Formula="=SUM(R[-${catCount}]C:R[-1]C)"><Data ss:Type="Number">0</Data></Cell><Cell ss:StyleID="CurTot" ss:Formula="=RC[-2]-RC[-1]"><Data ss:Type="Number">0</Data></Cell></Row>`;
+    ovXml += `</Table></Worksheet>`;
+
+    // Sheet 2: Expenses
+    let expXml = `<Worksheet ss:Name="Expenses"><Table>
+<Column ss:Width="85"/><Column ss:Width="130"/><Column ss:Width="90"/><Column ss:Width="95"/><Column ss:Width="190"/>
+<Row ss:Height="26"><Cell ss:MergeAcross="4" ss:StyleID="Banner"><Data ss:Type="String">Expenses Log</Data></Cell></Row>
+<Row/>
+<Row><Cell ss:StyleID="Total"><Data ss:Type="String">Total Spent</Data></Cell><Cell/><Cell ss:StyleID="CurTot" ss:Formula="=SUM(R6C3:R${expLastRow}C3)"><Data ss:Type="Number">0</Data></Cell><Cell/><Cell/></Row>
+<Row/>
+<Row><Cell ss:StyleID="Hdr"><Data ss:Type="String">Date</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Category</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Amount (₹)</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Mode</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Notes</Data></Cell></Row>`;
+    expRows.forEach(e => {
+      expXml += `<Row><Cell><Data ss:Type="String">${xmlEsc(e.date)}</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(e.category)}</Data></Cell><Cell ss:StyleID="Cur"><Data ss:Type="Number">${Number(e.amount) || 0}</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(e.mode)}</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(e.note || "")}</Data></Cell></Row>`;
+    });
+    if (!expRows.length) expXml += `<Row/>`;
+    expXml += `</Table></Worksheet>`;
+
+    // Sheet 3: Income
+    let incXml = `<Worksheet ss:Name="Income"><Table>
+<Column ss:Width="85"/><Column ss:Width="130"/><Column ss:Width="95"/><Column ss:Width="200"/>
+<Row ss:Height="26"><Cell ss:MergeAcross="3" ss:StyleID="Banner"><Data ss:Type="String">Income Log</Data></Cell></Row>
+<Row/>
+<Row><Cell ss:StyleID="Total"><Data ss:Type="String">Total Income</Data></Cell><Cell/><Cell ss:StyleID="CurTot" ss:Formula="=SUM(R6C3:R${incLastRow}C3)"><Data ss:Type="Number">0</Data></Cell><Cell/></Row>
+<Row/>
+<Row><Cell ss:StyleID="Hdr"><Data ss:Type="String">Date</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Source</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Amount (₹)</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Notes</Data></Cell></Row>`;
+    incRows.forEach(i => {
+      incXml += `<Row><Cell><Data ss:Type="String">${xmlEsc(i.date)}</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(i.source)}</Data></Cell><Cell ss:StyleID="Cur"><Data ss:Type="Number">${Number(i.amount) || 0}</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(i.note || "")}</Data></Cell></Row>`;
+    });
+    if (!incRows.length) incXml += `<Row/>`;
+    incXml += `</Table></Worksheet>`;
+
+    // Sheet 4: Budget & Setup
+    let suXml = `<Worksheet ss:Name="Budget &amp; Setup"><Table>
+<Column ss:Width="145"/><Column ss:Width="95"/><Column ss:Width="95"/><Column ss:Width="95"/>
+<Row ss:Height="26"><Cell ss:MergeAcross="3" ss:StyleID="Banner"><Data ss:Type="String">Budget &amp; Setup</Data></Cell></Row>
+<Row/>
+<Row/><Row/>
+<Row><Cell ss:StyleID="Hdr"><Data ss:Type="String">Category</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Budget (₹)</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Spent [Auto]</Data></Cell><Cell ss:StyleID="Hdr"><Data ss:Type="String">Left [Auto]</Data></Cell></Row>`;
+    data.categories.forEach(c => {
+      suXml += `<Row><Cell><Data ss:Type="String">${xmlEsc(c.name)}</Data></Cell><Cell ss:StyleID="Cur"><Data ss:Type="Number">${Number(c.budget) || 0}</Data></Cell><Cell ss:StyleID="Cur" ss:Formula="=SUMIF(Expenses!R6C2:R${expLastRow}C2,RC[-2],Expenses!R6C3:R${expLastRow}C3)"><Data ss:Type="Number">0</Data></Cell><Cell ss:StyleID="Cur" ss:Formula="=RC[-2]-RC[-1]"><Data ss:Type="Number">0</Data></Cell></Row>`;
+    });
+    suXml += `<Row><Cell ss:StyleID="Total"><Data ss:Type="String">Total Budget</Data></Cell><Cell ss:StyleID="CurTot" ss:Formula="=SUM(R6C2:R${setupCatLast}C2)"><Data ss:Type="Number">0</Data></Cell><Cell ss:StyleID="CurTot" ss:Formula="=SUM(R6C3:R${setupCatLast}C3)"><Data ss:Type="Number">0</Data></Cell><Cell ss:StyleID="CurTot" ss:Formula="=RC[-2]-RC[-1]"><Data ss:Type="Number">0</Data></Cell></Row>`;
+    suXml += `</Table></Worksheet>`;
+
+    return xmlHead + ovXml + expXml + incXml + suXml + "</Workbook>";
+  }
+
+  function exportCsv(headers, rows, filename) {
+    const csvCell = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const lines = [headers.map(csvCell).join(",")];
+    rows.forEach(r => lines.push(r.map(csvCell).join(",")));
+    triggerDownload(filename, "\uFEFF" + lines.join("\r\n"), "text/csv;charset=utf-8");
+    showToast("Downloaded " + filename);
+  }
+
+  function buildExcelCSV(data, label) {
+    const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const row = arr => arr.map(q).join(",");
+    const out = [];
+    out.push(row(["Expenses & Budget Report", label || todayStr()]));
+    out.push("");
+    out.push(row(["SECTION", "Date", "Category / Source", "Amount (INR)", "Mode", "Notes", "Month"]));
+    (data.expenses || []).forEach(e => {
+      out.push(row(["Expense", e.date, e.category, Number(e.amount) || 0, e.mode || "", e.note || "", monthLabel(e.date)]));
+    });
+    (data.income || []).forEach(i => {
+      out.push(row(["Income", i.date, i.source, Number(i.amount) || 0, "", i.note || "", monthLabel(i.date)]));
+    });
+    out.push("");
+    out.push(row(["BUDGETS", "Category", "Monthly Budget (INR)"]));
+    (data.categories || []).forEach(c => {
+      out.push(row(["Budget", c.name, c.budget === "" ? 0 : (Number(c.budget) || 0)]));
+    });
+    return "\uFEFF" + out.join("\r\n");
+  }
+
+  function exportExcelFor(data, label) {
+    const slug = (label || todayStr())
+      .replace(/Expense\s*&\s*Budget\s*/i, "")
+      .replace(/Archive\s*/i, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "") || todayStr();
+    const fname = `Expenses_Budget_${slug}.csv`;
+    const csv = buildExcelCSV(data, label);
+    const tsv = buildExcelTSV(data);
+    triggerDownload(fname, csv, "text/csv;charset=utf-8", tsv);
+    showToast("Ready: " + fname);
+  }
+
+  // ── Event Binding ──
+  document.querySelectorAll("[data-tab]").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+  });
+
+  document.getElementById("btnQuickExport").addEventListener("click", () => {
+    exportExcelFor(state, "Expense & Budget Archive (" + todayStr() + ")");
+  });
+  document.getElementById("btnExportExcel").addEventListener("click", () => {
+    exportExcelFor(state, "Expense & Budget Archive (" + todayStr() + ")");
+  });
+  document.getElementById("btnCopyExcelPaste").addEventListener("click", () => {
+    const tsv = buildExcelTSV(state);
+    showExportFallback(
+      "Copy for Excel / Google Sheets",
+      "Tap Copy below, then open Excel or Google Sheets and paste directly into cell A1.",
+      tsv,
+      `Expense_Budget_${todayStr()}.xls`,
+      "application/vnd.ms-excel;charset=utf-8",
+      generateSpreadsheetML(state, "Expenses & Budget Tracker (" + todayStr() + ")")
+    );
+  });
+  document.getElementById("btnCopyExport").addEventListener("click", async () => {
+    const ta = document.getElementById("exportFallbackText");
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(ta.value);
+      } else {
+        ta.select();
+        document.execCommand("copy");
+      }
+      showToast("Copied! Paste into Excel or Sheets");
+    } catch (e) {
+      ta.select();
+      try { document.execCommand("copy"); showToast("Copied! Paste into Excel or Sheets"); }
+      catch (err) { showToast("Long-press text box to copy"); }
+    }
+  });
+  document.getElementById("btnShareExport").addEventListener("click", async () => {
+    if (!pendingExportFile) return;
+    try {
+      await navigator.share({ files: [pendingExportFile], title: pendingExportFile.name });
+      showToast("Shared / saved file");
+    } catch (e) {}
+  });
+  document.getElementById("btnDirectDownloadExport").addEventListener("click", () => {
+    if (!pendingDownloadMeta) return;
+    performDirectBlobDownload(pendingDownloadMeta.filename, pendingDownloadMeta.content, pendingDownloadMeta.mime);
+  });
+  document.getElementById("btnCloseExportFallback").addEventListener("click", () => {
+    document.getElementById("exportFallbackBackdrop").classList.remove("open");
+  });
+  document.getElementById("exportFallbackBackdrop").addEventListener("click", (ev) => {
+    if (ev.target === ev.currentTarget) document.getElementById("exportFallbackBackdrop").classList.remove("open");
+  });
+  document.getElementById("btnExportJson").addEventListener("click", () => {
+    triggerDownload(`Expense_Budget_Backup_${todayStr()}.json`, JSON.stringify(state, null, 2), "application/json");
+    showToast("JSON backup downloaded");
+  });
+  document.getElementById("btnExportExpCsv").addEventListener("click", () => {
+    exportCsv(["Date", "Category", "Amount", "Mode", "Notes", "Month"],
+      state.expenses.map(e => [e.date, e.category, e.amount, e.mode, e.note, monthLabel(e.date)]),
+      `Expenses_${todayStr()}.csv`);
+  });
+  document.getElementById("btnExportIncCsv").addEventListener("click", () => {
+    exportCsv(["Date", "Source", "Amount", "Notes", "Month"],
+      state.income.map(i => [i.date, i.source, i.amount, i.note, monthLabel(i.date)]),
+      `Income_${todayStr()}.csv`);
+  });
+
+  document.getElementById("btnImportJson").addEventListener("click", () => {
+    document.getElementById("importFile").click();
+  });
+  document.getElementById("importFile").addEventListener("change", (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.expenses)) {
+          showToast("Invalid backup file format");
+          return;
+        }
+        state = Object.assign(createSeedState(), parsed);
+        saveState();
+        renderAll();
+        showToast("Backup restored successfully");
+      } catch (e) {
+        showToast("Could not read JSON file");
+      }
+      ev.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("btnClearExamples").addEventListener("click", () => {
+    state.expenses = state.expenses.filter(e => !e.isExample);
+    state.income = state.income.filter(i => !i.isExample);
+    state.examplesCleared = true;
+    saveState();
+    renderAll();
+    showToast("Example rows cleared");
+  });
+
+  document.getElementById("btnResetAll").addEventListener("click", () => {
+    openModal("Reset to Seed Data?", "This resets categories, budgets, expenses, and income back to the starter Excel template.", "Reset", () => {
+      state = createSeedState();
+      saveState();
+      renderAll();
+      showToast("Reset to Excel seed template");
+    });
+  });
+
+  // Expense Form
+  document.getElementById("expDate").value = todayStr();
+  document.getElementById("incDate").value = todayStr();
+  document.getElementById("expForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("expEditId").value;
+    const entry = {
+      id: editId || uid("ex"),
+      date: document.getElementById("expDate").value || todayStr(),
+      category: document.getElementById("expCat").value,
+      amount: Number(document.getElementById("expAmount").value) || 0,
+      mode: document.getElementById("expMode").value,
+      note: document.getElementById("expNote").value.trim(),
+      isExample: false
+    };
+    if (editId) {
+      const idx = state.expenses.findIndex(r => r.id === editId);
+      if (idx >= 0) state.expenses[idx] = entry;
+      showToast("Expense updated");
+      triggerEntryBlaster(document.getElementById("expSubmitBtn"), "expense", entry.amount);
+    } else {
+      state.expenses.push(entry);
+      showToast("Expense saved");
+      triggerEntryBlaster(document.getElementById("expSubmitBtn"), "expense", entry.amount);
+    }
+    resetExpForm();
+    saveState();
+    renderAll();
+  });
+
+  function resetExpForm() {
+    document.getElementById("expEditId").value = "";
+    document.getElementById("expAmount").value = "";
+    document.getElementById("expNote").value = "";
+    document.getElementById("expFormTitle").textContent = "Add Expense";
+    document.getElementById("expSubmitBtn").textContent = "Save Expense";
+    document.getElementById("expCancelBtn").style.display = "none";
+  }
+  document.getElementById("expCancelBtn").addEventListener("click", resetExpForm);
+  document.getElementById("expSearch").addEventListener("input", () => renderExpenses(computeMetrics()));
+
+  document.getElementById("expFilterChips").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-filter-cat]");
+    if (!btn) return;
+    expFilterCat = btn.getAttribute("data-filter-cat");
+    renderExpenses(computeMetrics());
+  });
+
+  document.getElementById("expList").addEventListener("click", (ev) => {
+    const editBtn = ev.target.closest("[data-edit-exp]");
+    const delBtn = ev.target.closest("[data-del-exp]");
+    if (editBtn) {
+      const item = state.expenses.find(x => x.id === editBtn.getAttribute("data-edit-exp"));
+      if (!item) return;
+      document.getElementById("expEditId").value = item.id;
+      document.getElementById("expDate").value = item.date;
+      document.getElementById("expAmount").value = item.amount;
+      document.getElementById("expCat").value = item.category;
+      document.getElementById("expMode").value = item.mode;
+      document.getElementById("expNote").value = item.note || "";
+      document.getElementById("expFormTitle").textContent = "Edit Expense";
+      document.getElementById("expSubmitBtn").textContent = "Update Expense";
+      document.getElementById("expCancelBtn").style.display = "inline-flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (delBtn) {
+      const id = delBtn.getAttribute("data-del-exp");
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast("Expense deleted");
+    }
+  });
+
+  // Income Form
+  document.getElementById("incForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("incEditId").value;
+    const entry = {
+      id: editId || uid("in"),
+      date: document.getElementById("incDate").value || todayStr(),
+      source: document.getElementById("incSource").value,
+      amount: Number(document.getElementById("incAmount").value) || 0,
+      note: document.getElementById("incNote").value.trim(),
+      isExample: false
+    };
+    if (editId) {
+      const idx = state.income.findIndex(r => r.id === editId);
+      if (idx >= 0) state.income[idx] = entry;
+      showToast("Income updated");
+      triggerEntryBlaster(document.getElementById("incSubmitBtn"), "income", entry.amount);
+    } else {
+      state.income.push(entry);
+      showToast("Income saved");
+      triggerEntryBlaster(document.getElementById("incSubmitBtn"), "income", entry.amount);
+    }
+    resetIncForm();
+    saveState();
+    renderAll();
+  });
+
+  function resetIncForm() {
+    document.getElementById("incEditId").value = "";
+    document.getElementById("incAmount").value = "";
+    document.getElementById("incNote").value = "";
+    document.getElementById("incFormTitle").textContent = "Add Income";
+    document.getElementById("incSubmitBtn").textContent = "Save Income";
+    document.getElementById("incCancelBtn").style.display = "none";
+  }
+  document.getElementById("incCancelBtn").addEventListener("click", resetIncForm);
+
+  document.getElementById("incList").addEventListener("click", (ev) => {
+    const editBtn = ev.target.closest("[data-edit-inc]");
+    const delBtn = ev.target.closest("[data-del-inc]");
+    if (editBtn) {
+      const item = state.income.find(x => x.id === editBtn.getAttribute("data-edit-inc"));
+      if (!item) return;
+      document.getElementById("incEditId").value = item.id;
+      document.getElementById("incDate").value = item.date;
+      document.getElementById("incAmount").value = item.amount;
+      document.getElementById("incSource").value = item.source;
+      document.getElementById("incNote").value = item.note || "";
+      document.getElementById("incFormTitle").textContent = "Edit Income";
+      document.getElementById("incSubmitBtn").textContent = "Update Income";
+      document.getElementById("incCancelBtn").style.display = "inline-flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (delBtn) {
+      const id = delBtn.getAttribute("data-del-inc");
+      state.income = state.income.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast("Income deleted");
+    }
+  });
+
+  // Setup Edits
+  document.getElementById("setupCatList").addEventListener("input", (ev) => {
+    const bIdx = ev.target.getAttribute("data-cat-budget-idx");
+    if (bIdx !== null) {
+      const i = Number(bIdx);
+      state.categories[i].budget = ev.target.value === "" ? "" : Number(ev.target.value);
+      saveState();
+      const m = computeMetrics();
+      document.getElementById("setupBudgetTotal").textContent = `Total Budget: ${fmtINR(m.totalBudget)}`;
+      renderBudgetMixChart(m);
+      renderOverview(m);
+    }
+  });
+  document.getElementById("setupCatList").addEventListener("change", (ev) => {
+    const nIdx = ev.target.getAttribute("data-cat-name-idx");
+    if (nIdx !== null) {
+      const i = Number(nIdx);
+      const oldName = state.categories[i].name;
+      const newName = ev.target.value.trim();
+      if (!newName) { ev.target.value = oldName; return; }
+      state.categories[i].name = newName;
+      state.expenses.forEach(e => { if (e.category === oldName) e.category = newName; });
+      saveState();
+      renderAll();
+      showToast("Category renamed");
+    }
+  });
+  document.getElementById("setupCatList").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-del-cat-idx]");
+    if (!btn) return;
+    const idx = Number(btn.getAttribute("data-del-cat-idx"));
+    if (state.categories.length <= 1) { showToast("Keep at least 1 category"); return; }
+    state.categories.splice(idx, 1);
+    saveState();
+    renderAll();
+    showToast("Category removed");
+  });
+
+  document.getElementById("btnAddCat").addEventListener("click", () => {
+    const inp = document.getElementById("newCatName");
+    const name = inp.value.trim();
+    if (!name) return;
+    if (state.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) { showToast("Category already exists"); return; }
+    state.categories.push({ name, budget: "" });
+    inp.value = "";
+    saveState();
+    renderAll();
+    showToast("Category added");
+  });
+
+  document.getElementById("btnAddMode").addEventListener("click", () => {
+    const inp = document.getElementById("newModeName");
+    const name = inp.value.trim();
+    if (!name) return;
+    if (!state.modes.includes(name)) state.modes.push(name);
+    inp.value = "";
+    saveState();
+    renderAll();
+    showToast("Payment mode added");
+  });
+  document.getElementById("setupModeList").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-del-mode-idx]");
+    if (!btn) return;
+    if (state.modes.length <= 1) { showToast("Keep at least 1 mode"); return; }
+    state.modes.splice(Number(btn.getAttribute("data-del-mode-idx")), 1);
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById("btnAddSource").addEventListener("click", () => {
+    const inp = document.getElementById("newSourceName");
+    const name = inp.value.trim();
+    if (!name) return;
+    if (!state.sources.includes(name)) state.sources.push(name);
+    inp.value = "";
+    saveState();
+    renderAll();
+    showToast("Income source added");
+  });
+  document.getElementById("setupSourceList").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-del-source-idx]");
+    if (!btn) return;
+    if (state.sources.length <= 1) { showToast("Keep at least 1 source"); return; }
+    state.sources.splice(Number(btn.getAttribute("data-del-source-idx")), 1);
+    saveState();
+    renderAll();
+  });
+
+  // Archive Actions
+  document.getElementById("btnSaveArchive").addEventListener("click", () => {
+    const inp = document.getElementById("archiveLabel");
+    const label = inp.value.trim() || ("Snapshot " + todayStr());
+    const m = computeMetrics();
+    state.archives.push({
+      id: uid("arch"),
+      label,
+      savedAt: todayStr(),
+      summary: { income: m.totalIncome, expenses: m.totalExpense, net: m.netBalance },
+      snapshot: JSON.parse(JSON.stringify({
+        categories: state.categories,
+        modes: state.modes,
+        sources: state.sources,
+        expenses: state.expenses,
+        income: state.income
+      }))
+    });
+    if (document.getElementById("archiveAndClear").checked) {
+      state.expenses = [];
+      state.income = [];
+      document.getElementById("archiveAndClear").checked = false;
+    }
+    inp.value = "";
+    saveState();
+    renderAll();
+    showToast("Archived: " + label);
+  });
+
+  document.getElementById("archiveList").addEventListener("click", (ev) => {
+    const resBtn = ev.target.closest("[data-restore-arch]");
+    const xlsBtn = ev.target.closest("[data-excel-arch]");
+    const delBtn = ev.target.closest("[data-del-arch]");
+    if (resBtn) {
+      const arch = state.archives.find(a => a.id === resBtn.getAttribute("data-restore-arch"));
+      if (!arch) return;
+      openModal("Restore Archive?", `Replace current active entries with "${arch.label}"?`, "Restore", () => {
+        state.categories = JSON.parse(JSON.stringify(arch.snapshot.categories));
+        state.modes = JSON.parse(JSON.stringify(arch.snapshot.modes));
+        state.sources = JSON.parse(JSON.stringify(arch.snapshot.sources));
+        state.expenses = JSON.parse(JSON.stringify(arch.snapshot.expenses));
+        state.income = JSON.parse(JSON.stringify(arch.snapshot.income));
+        saveState();
+        renderAll();
+        showToast("Restored " + arch.label);
+      });
+    } else if (xlsBtn) {
+      const arch = state.archives.find(a => a.id === xlsBtn.getAttribute("data-excel-arch"));
+      if (arch) exportExcelFor(arch.snapshot, arch.label);
+    } else if (delBtn) {
+      const id = delBtn.getAttribute("data-del-arch");
+      state.archives = state.archives.filter(a => a.id !== id);
+      saveState();
+      renderAll();
+      showToast("Archive deleted");
+    }
+  });
+
+  // Modal bindings
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+  document.getElementById("modalConfirm").addEventListener("click", () => {
+    const fn = modalCallback;
+    closeModal();
+    if (typeof fn === "function") fn();
+  });
+  document.getElementById("modalBackdrop").addEventListener("click", (ev) => {
+    if (ev.target === ev.currentTarget) closeModal();
+  });
+
+  // ── Offline Excel (.xlsx / .xls / .csv) Auto-Sync Engine ──
+  let linkedFileHandle = null;
+  let lastFileModified = 0;
+  let syncTimerId = null;
+
+  function setSyncUI(statusText, isLive, lastTime, showStop) {
+    const st = document.getElementById("syncStatusText");
+    const dot = document.getElementById("syncDot");
+    const badge = document.getElementById("syncBadge");
+    const lt = document.getElementById("syncLastTime");
+    const stopBtn = document.getElementById("btnUnlinkExcel");
+    if (st) st.textContent = statusText;
+    if (dot) dot.classList.toggle("live", !!isLive);
+    if (badge) {
+      badge.textContent = isLive ? "Auto-Sync ON" : (linkedFileHandle ? "Linked" : "Manual");
+      badge.className = "pill " + (isLive ? "pill-green" : "pill-neutral");
+    }
+    if (lt && lastTime) lt.textContent = lastTime;
+    if (stopBtn) stopBtn.style.display = showStop ? "inline-flex" : "none";
+  }
+
+  function normHeader(h) {
+    return String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
+  function excelSerialToISO(val) {
+    if (val == null || val === "") return "";
+    const s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const num = Number(s);
+    if (isFinite(num) && num > 25000 && num < 80000) {
+      const utc = Math.round((num - 25569) * 86400 * 1000);
+      const d = new Date(utc);
+      return d.toISOString().slice(0, 10);
+    }
+    const parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+    return todayStr();
+  }
+
+  function colLettersToIndex(ref) {
+    const letters = (String(ref || "").match(/^[A-Z]+/i) || [""])[0].toUpperCase();
+    let idx = 0;
+    for (let i = 0; i < letters.length; i++) idx = idx * 26 + (letters.charCodeAt(i) - 64);
+    return Math.max(0, idx - 1);
+  }
+
+  function parseCsvText(text) {
+    const rows = [];
+    let row = [], cur = "", inQ = false;
+    const clean = text.replace(/^﻿/, "");
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      if (inQ) {
+        if (ch === '"' && clean[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cur += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === ",") { row.push(cur); cur = ""; }
+        else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && clean[i + 1] === "\n") i++;
+          row.push(cur);
+          if (row.some(c => c.trim() !== "")) rows.push(row);
+          row = []; cur = "";
+        } else cur += ch;
+      }
+    }
+    row.push(cur);
+    if (row.some(c => c.trim() !== "")) rows.push(row);
+    return rows;
+  }
+
+  // Minimal offline ZIP reader using built-in DecompressionStream('deflate-raw')
+  async function unzipXlsx(arrayBuffer) {
+    const dv = new DataView(arrayBuffer);
+    const bytes = new Uint8Array(arrayBuffer);
+    let eocdOffset = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+    }
+    if (eocdOffset < 0) throw new Error("Invalid .xlsx archive");
+    const cdSize = dv.getUint32(eocdOffset + 12, true);
+    const cdOffset = dv.getUint32(eocdOffset + 16, true);
+    const decoder = new TextDecoder("utf-8");
+    const files = {};
+
+    let pos = cdOffset;
+    while (pos < cdOffset + cdSize) {
+      if (dv.getUint32(pos, true) !== 0x02014b50) break;
+      const method = dv.getUint16(pos + 10, true);
+      const compSize = dv.getUint32(pos + 20, true);
+      const nameLen = dv.getUint16(pos + 28, true);
+      const extraLen = dv.getUint16(pos + 30, true);
+      const commentLen = dv.getUint16(pos + 32, true);
+      const localOffset = dv.getUint32(pos + 42, true);
+      const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+      pos += 46 + nameLen + extraLen + commentLen;
+
+      if (!name.endsWith(".xml") && !name.endsWith(".rels")) continue;
+      const lNameLen = dv.getUint16(localOffset + 26, true);
+      const lExtraLen = dv.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+      if (method === 0) {
+        files[name] = decoder.decode(compData);
+      } else if (method === 8) {
+        if (typeof DecompressionStream === "undefined") {
+          throw new Error("Browser lacks DecompressionStream. Save as .xls or .csv to sync.");
+        }
+        const ds = new DecompressionStream("deflate-raw");
+        const writer = ds.writable.getWriter();
+        writer.write(compData);
+        writer.close();
+        const resp = new Response(ds.readable);
+        files[name] = await resp.text();
+      }
+    }
+    return files;
+  }
+
+  function parseXlsxSheetRows(xmlText, sharedStrings) {
+    const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+    const rowNodes = Array.from(doc.getElementsByTagName("row"));
+    const rows = [];
+    rowNodes.forEach(rn => {
+      const arr = [];
+      const cells = Array.from(rn.getElementsByTagName("c"));
+      cells.forEach(c => {
+        const ref = c.getAttribute("r") || "";
+        const colIdx = colLettersToIndex(ref);
+        const type = c.getAttribute("t") || "";
+        let val = "";
+        if (type === "inlineStr") {
+          const tNode = c.getElementsByTagName("t")[0];
+          val = tNode ? tNode.textContent : "";
+        } else {
+          const vNode = c.getElementsByTagName("v")[0];
+          const raw = vNode ? vNode.textContent : "";
+          if (type === "s") val = sharedStrings[Number(raw)] || "";
+          else val = raw;
+        }
+        arr[colIdx] = val;
+      });
+      if (arr.some(v => v != null && String(v).trim() !== "")) rows.push(arr);
+    });
+    return rows;
+  }
+
+  async function parseXlsxWorkbook(arrayBuffer) {
+    const files = await unzipXlsx(arrayBuffer);
+    const sharedStrings = [];
+    if (files["xl/sharedStrings.xml"]) {
+      const ssDoc = new DOMParser().parseFromString(files["xl/sharedStrings.xml"], "application/xml");
+      Array.from(ssDoc.getElementsByTagName("si")).forEach(si => {
+        const tNodes = Array.from(si.getElementsByTagName("t"));
+        sharedStrings.push(tNodes.map(t => t.textContent).join(""));
+      });
+    }
+    const wbDoc = new DOMParser().parseFromString(files["xl/workbook.xml"] || "", "application/xml");
+    const relDoc = new DOMParser().parseFromString(files["xl/_rels/workbook.xml.rels"] || "", "application/xml");
+    const relMap = {};
+    Array.from(relDoc.getElementsByTagName("Relationship")).forEach(r => {
+      relMap[r.getAttribute("Id")] = r.getAttribute("Target").replace(/^\/+/, "");
+    });
+    const sheets = {};
+    Array.from(wbDoc.getElementsByTagName("sheet")).forEach(sh => {
+      const name = sh.getAttribute("name");
+      const rid = sh.getAttribute("r:id") || sh.getAttribute("rid");
+      let target = relMap[rid] || "";
+      if (target && !target.startsWith("xl/")) target = "xl/" + target;
+      if (files[target]) sheets[name] = parseXlsxSheetRows(files[target], sharedStrings);
+    });
+    return sheets;
+  }
+
+  function parseSpreadsheetML(xmlText) {
+    const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+    const sheets = {};
+    const wsNodes = Array.from(doc.getElementsByTagName("Worksheet"));
+    wsNodes.forEach(ws => {
+      const name = ws.getAttribute("ss:Name") || ws.getAttribute("Name") || "Sheet";
+      const rows = [];
+      Array.from(ws.getElementsByTagName("Row")).forEach(rn => {
+        const arr = [];
+        let colIdx = 0;
+        Array.from(rn.getElementsByTagName("Cell")).forEach(cell => {
+          const idxAttr = cell.getAttribute("ss:Index") || cell.getAttribute("Index");
+          if (idxAttr) colIdx = Number(idxAttr) - 1;
+          const d = cell.getElementsByTagName("Data")[0];
+          arr[colIdx] = d ? d.textContent : "";
+          const mergeAcross = Number(cell.getAttribute("ss:MergeAcross") || cell.getAttribute("MergeAcross") || 0);
+          colIdx += 1 + mergeAcross;
+        });
+        if (arr.some(v => v != null && String(v).trim() !== "")) rows.push(arr);
+      });
+      sheets[name] = rows;
+    });
+    return sheets;
+  }
+
+  function applyParsedSheets(sheets, mode) {
+    const parsedExp = [];
+    const parsedInc = [];
+    const parsedCats = [];
+    const parsedModes = [];
+    const parsedSources = [];
+
+    const findSheet = (match) => {
+      const key = Object.keys(sheets).find(k => match.test(k.toLowerCase()));
+      return key ? sheets[key] : null;
+    };
+
+    const expRows = findSheet(/expense/);
+    if (expRows) {
+      let hdrIdx = expRows.findIndex(r => {
+        const h = r.map(normHeader);
+        return h.includes("date") && h.some(x => x.includes("amount"));
+      });
+      if (hdrIdx >= 0) {
+        const h = expRows[hdrIdx].map(normHeader);
+        const iDate = h.indexOf("date");
+        const iCat = h.findIndex(x => x.includes("category"));
+        const iAmt = h.findIndex(x => x.includes("amount"));
+        const iMode = h.findIndex(x => x.includes("mode"));
+        const iNote = h.findIndex(x => x.includes("note") || x.includes("item"));
+        for (let r = hdrIdx + 1; r < expRows.length; r++) {
+          const row = expRows[r];
+          const amt = parseFloat(String(row[iAmt] || "").replace(/[₹,\s]/g, ""));
+          const cat = String(row[iCat] || "").trim();
+          const note = String(iNote >= 0 ? (row[iNote] || "") : "").trim();
+          if (!cat || isNaN(amt) || amt <= 0) continue;
+          parsedExp.push({
+            id: uid("ex"),
+            date: excelSerialToISO(row[iDate]),
+            category: cat,
+            amount: amt,
+            mode: String(iMode >= 0 && row[iMode] ? row[iMode] : "UPI").trim(),
+            note,
+            isExample: note.toLowerCase().includes("[example")
+          });
+        }
+      }
+    }
+
+    const incRows = findSheet(/income/);
+    if (incRows) {
+      let hdrIdx = incRows.findIndex(r => {
+        const h = r.map(normHeader);
+        return h.includes("date") && h.some(x => x.includes("amount"));
+      });
+      if (hdrIdx >= 0) {
+        const h = incRows[hdrIdx].map(normHeader);
+        const iDate = h.indexOf("date");
+        const iSrc = h.findIndex(x => x.includes("source"));
+        const iAmt = h.findIndex(x => x.includes("amount"));
+        const iNote = h.findIndex(x => x.includes("note"));
+        for (let r = hdrIdx + 1; r < incRows.length; r++) {
+          const row = incRows[r];
+          const amt = parseFloat(String(row[iAmt] || "").replace(/[₹,\s]/g, ""));
+          const srcName = String(row[iSrc] || "").trim();
+          const note = String(iNote >= 0 ? (row[iNote] || "") : "").trim();
+          if (!srcName || isNaN(amt) || amt <= 0) continue;
+          parsedInc.push({
+            id: uid("in"),
+            date: excelSerialToISO(row[iDate]),
+            source: srcName,
+            amount: amt,
+            note,
+            isExample: note.toLowerCase().includes("[example")
+          });
+        }
+      }
+    }
+
+    const setupRows = findSheet(/setup|budget/);
+    if (setupRows) {
+      let catHdr = setupRows.findIndex(r => {
+        const h = r.map(normHeader);
+        return h.includes("category") && h.some(x => x.includes("budget"));
+      });
+      if (catHdr >= 0) {
+        for (let r = catHdr + 1; r < setupRows.length; r++) {
+          const row = setupRows[r];
+          const cName = String(row[0] || "").trim();
+          if (!cName || /^total/i.test(cName) || /^2\./.test(cName) || /^payment mode/i.test(cName)) break;
+          const bRaw = String(row[1] == null ? "" : row[1]).replace(/[₹,\s]/g, "");
+          parsedCats.push({ name: cName, budget: bRaw === "" || isNaN(Number(bRaw)) ? "" : Number(bRaw) });
+        }
+      }
+      let modeHdr = setupRows.findIndex(r => r.map(normHeader).includes("paymentmode"));
+      if (modeHdr >= 0) {
+        for (let r = modeHdr + 1; r < setupRows.length; r++) {
+          const row = setupRows[r];
+          const mName = String(row[0] || "").trim();
+          const sName = String(row[2] || "").trim();
+          if (/^3\./.test(mName) || /^quick guide/i.test(mName)) break;
+          if (mName && !parsedModes.includes(mName)) parsedModes.push(mName);
+          if (sName && !parsedSources.includes(sName)) parsedSources.push(sName);
+        }
+      }
+    }
+
+    if (mode === "replace") {
+      if (parsedCats.length) state.categories = parsedCats;
+      if (parsedModes.length) state.modes = parsedModes;
+      if (parsedSources.length) state.sources = parsedSources;
+      if (expRows) state.expenses = parsedExp;
+      if (incRows) state.income = parsedInc;
+    } else {
+      // Merge mode: update matching category budgets, add new categories/modes/sources, dedupe entries by key
+      parsedCats.forEach(pc => {
+        const existing = state.categories.find(c => c.name.toLowerCase() === pc.name.toLowerCase());
+        if (existing) { if (pc.budget !== "") existing.budget = pc.budget; }
+        else state.categories.push(pc);
+      });
+      parsedModes.forEach(pm => { if (!state.modes.includes(pm)) state.modes.push(pm); });
+      parsedSources.forEach(ps => { if (!state.sources.includes(ps)) state.sources.push(ps); });
+
+      const expKeys = new Set(state.expenses.map(e => `${e.date}|${e.category}|${e.amount}|${e.mode}|${e.note || ""}`));
+      parsedExp.forEach(pe => {
+        const k = `${pe.date}|${pe.category}|${pe.amount}|${pe.mode}|${pe.note || ""}`;
+        if (!expKeys.has(k)) { state.expenses.push(pe); expKeys.add(k); }
+        if (!state.categories.some(c => c.name === pe.category)) state.categories.push({ name: pe.category, budget: "" });
+        if (!state.modes.includes(pe.mode)) state.modes.push(pe.mode);
+      });
+
+      const incKeys = new Set(state.income.map(i => `${i.date}|${i.source}|${i.amount}|${i.note || ""}`));
+      parsedInc.forEach(pi => {
+        const k = `${pi.date}|${pi.source}|${pi.amount}|${pi.note || ""}`;
+        if (!incKeys.has(k)) { state.income.push(pi); incKeys.add(k); }
+        if (!state.sources.includes(pi.source)) state.sources.push(pi.source);
+      });
+    }
+
+    suppressAutoWrite = true;
+    saveState();
+    suppressAutoWrite = false;
+    renderAll();
+    return { expCount: parsedExp.length, incCount: parsedInc.length, catCount: parsedCats.length };
+  }
+
+  async function syncFromFileObject(file, silentIfUnchanged) {
+    if (!file) return;
+    if (silentIfUnchanged && file.lastModified && file.lastModified === lastFileModified) return;
+    const mode = document.getElementById("syncMode").value;
+    const name = file.name.toLowerCase();
+    let sheets = {};
+
+    if (name.endsWith(".xlsx")) {
+      const buf = await file.arrayBuffer();
+      sheets = await parseXlsxWorkbook(buf);
+    } else if (name.endsWith(".xls") || name.endsWith(".xml")) {
+      const txt = await file.text();
+      sheets = parseSpreadsheetML(txt);
+    } else if (name.endsWith(".csv")) {
+      const txt = await file.text();
+      const rows = parseCsvText(txt);
+      const hdr = (rows[0] || []).map(normHeader);
+      const sheetName = hdr.some(h => h.includes("source")) ? "Income" : "Expenses";
+      sheets[sheetName] = rows;
+    } else {
+      throw new Error("Unsupported file type. Use .xlsx, .xls, or .csv.");
+    }
+
+    const res = applyParsedSheets(sheets, mode);
+    lastFileModified = file.lastModified || Date.now();
+    const tStr = "Synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    setSyncUI(`Linked: ${file.name}`, !!linkedFileHandle && Number(document.getElementById("syncInterval").value) > 0, tStr, !!linkedFileHandle);
+    showToast(`Synced ${res.expCount} exp, ${res.incCount} inc, ${res.catCount} cats`);
+  }
+
+  function restartAutoWatch() {
+    clearInterval(syncTimerId);
+    syncTimerId = null;
+    const secs = Number(document.getElementById("syncInterval").value) || 0;
+    if (linkedFileHandle && secs > 0) {
+      syncTimerId = setInterval(async () => {
+        try {
+          const f = await linkedFileHandle.getFile();
+          await syncFromFileObject(f, true);
+        } catch (err) {
+          setSyncUI("Auto-sync paused (re-link file)", false, null, true);
+          clearInterval(syncTimerId);
+          syncTimerId = null;
+        }
+      }, secs * 1000);
+      setSyncUI(`Watching: ${linkedFileHandle.name}`, true, null, true);
+    } else if (linkedFileHandle) {
+      setSyncUI(`Linked: ${linkedFileHandle.name}`, false, null, true);
+    }
+  }
+
+  let isWritingBack = false;
+
+  async function writeBackToExcel(silent) {
+    if (!linkedFileHandle || isWritingBack) return false;
+    const chk = document.getElementById("chkTwoWaySync");
+    if (chk && !chk.checked) return false;
+    const fName = (linkedFileHandle.name || "").toLowerCase();
+    // Write back natively in SpreadsheetML (.xls / .xml) which Excel opens with live formulas
+    if (!fName.endsWith(".xls") && !fName.endsWith(".xml")) {
+      if (!silent) showToast("Auto-write works on .xls files — tap 'New Linked .xls' for 2-way sync");
+      return false;
+    }
+    try {
+      if (typeof linkedFileHandle.createWritable !== "function") return false;
+      isWritingBack = true;
+      const perm = typeof linkedFileHandle.queryPermission === "function"
+        ? await linkedFileHandle.queryPermission({ mode: "readwrite" })
+        : "granted";
+      if (perm !== "granted") {
+        setSyncUI("Permission needed: tap Sync Now", false, null, true);
+        return false;
+      }
+      const writable = await linkedFileHandle.createWritable();
+      await writable.write(generateSpreadsheetML(state, "Expenses & Budget Tracker (" + todayStr() + ")"));
+      await writable.close();
+      const updated = await linkedFileHandle.getFile();
+      lastFileModified = updated.lastModified || Date.now();
+      const tStr = "Saved to Excel " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      setSyncUI(`2-Way Sync: ${linkedFileHandle.name}`, true, tStr, true);
+      return true;
+    } catch (err) {
+      if (!silent) showToast("Excel write skipped: " + err.message);
+      return false;
+    } finally {
+      isWritingBack = false;
+    }
+  }
+
+  function scheduleAutoWriteToExcel() {
+    if (!linkedFileHandle) return;
+    const chk = document.getElementById("chkTwoWaySync");
+    if (chk && !chk.checked) return;
+    clearTimeout(autoWriteTimer);
+    autoWriteTimer = setTimeout(() => { writeBackToExcel(true); }, 450);
+  }
+
+  async function createNewLinkedExcel() {
+    if (typeof window.showSaveFilePicker !== "function") {
+      exportExcelFor(state, "Expense_Budget_Linked_" + todayStr());
+      showToast("Browser doesn't support live disk link — exported .xls instead");
+      return;
+    }
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: "Expense_and_Budget_Live.xls",
+        types: [{ description: "Excel Workbook (.xls)", accept: { "application/vnd.ms-excel": [".xls"] } }]
+      });
+      linkedFileHandle = handle;
+      idbSaveHandle(handle);
+      await writeBackToExcel(false);
+      restartAutoWatch();
+      showToast("Linked & seeded " + handle.name + " (2-way auto-sync ON)");
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      showToast("Could not create linked file: " + err.message);
+    }
+  }
+
+  async function linkExcelFile() {
+    if (typeof window.showOpenFilePicker === "function") {
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          multiple: false,
+          types: [{
+            description: "Excel & CSV Spreadsheets",
+            accept: {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+              "application/vnd.ms-excel": [".xls"],
+              "text/csv": [".csv"],
+              "application/xml": [".xml"]
+            }
+          }]
+        });
+        linkedFileHandle = handle;
+        idbSaveHandle(handle);
+        const file = await handle.getFile();
+        await syncFromFileObject(file, false);
+        restartAutoWatch();
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    document.getElementById("excelSyncFile").click();
+  }
+
+  document.getElementById("btnLinkExcel").addEventListener("click", linkExcelFile);
+  document.getElementById("btnQuickSync").addEventListener("click", () => {
+    switchTab("archive");
+    linkExcelFile();
+  });
+  document.getElementById("btnSyncNow").addEventListener("click", async () => {
+    if (linkedFileHandle) {
+      try {
+        if (typeof linkedFileHandle.requestPermission === "function") {
+          const p = await linkedFileHandle.requestPermission({ mode: "readwrite" });
+          if (p !== "granted") {
+            const pr = await linkedFileHandle.requestPermission({ mode: "read" });
+            if (pr !== "granted") { showToast("File permission denied"); return; }
+          }
+        }
+        const f = await linkedFileHandle.getFile();
+        await syncFromFileObject(f, false);
+        restartAutoWatch();
+      } catch (err) {
+        showToast("Sync error: " + err.message);
+      }
+    } else {
+      linkExcelFile();
+    }
+  });
+  document.getElementById("btnCreateLinkedExcel").addEventListener("click", createNewLinkedExcel);
+
+  document.getElementById("btnUnlinkExcel").addEventListener("click", () => {
+    clearInterval(syncTimerId);
+    clearTimeout(autoWriteTimer);
+    syncTimerId = null;
+    linkedFileHandle = null;
+    lastFileModified = 0;
+    idbSaveHandle(null);
+    setSyncUI("No Excel file linked yet", false, "Stopped", false);
+    showToast("Auto-sync stopped");
+  });
+  document.getElementById("syncInterval").addEventListener("change", restartAutoWatch);
+  document.getElementById("excelSyncFile").addEventListener("change", async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    try {
+      await syncFromFileObject(file, false);
+    } catch (err) {
+      showToast("Sync failed: " + err.message);
+    }
+    ev.target.value = "";
+  });
+
+  // Native Home Screen Install Prompt Handler
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  document.getElementById("btnInstallApp").addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      showToast("Installing app to Home Screen");
+      return;
+    }
+    openModal(
+      "Install as Native App",
+      "To launch full-screen like a native app: On Android Chrome, tap the menu (⋮) → Add to Home screen. On iPhone Safari, tap Share (↑) → Add to Home Screen. Your data stays permanently saved on this device.",
+      "Got It",
+      () => {}
+    );
+  });
+
+  document.getElementById("btnProtectStorage").addEventListener("click", () => {
+    requestStoragePersistence(true);
+  });
+
+  // Init (hydrate durable IndexedDB backup if localStorage was empty/cleared)
+  renderAll();
+  updateStorageMeta();
+  (async function initDurableStorage() {
+    await openIDB();
+    let best = null;
+    const consider = (candidate) => {
+      if (!candidate || !Array.isArray(candidate.categories) || !Array.isArray(candidate.expenses)) return;
+      const ts = Number(candidate.updatedAt) || 0;
+      if (!best || ts > (Number(best.updatedAt) || 0)) best = candidate;
+    };
+
+    try {
+      const lsRaw = localStorage.getItem(STORAGE_KEY);
+      if (lsRaw) consider(JSON.parse(lsRaw));
+    } catch (e) {}
+
+    try {
+      const idbRaw = await idbGet();
+      if (idbRaw) consider(JSON.parse(idbRaw));
+    } catch (e) {}
+
+    try {
+      if (typeof window !== "undefined" && window.pageVault) {
+        await window.pageVault.ready;
+        const pvData = await window.pageVault.load('app.state');
+        if (pvData) consider(typeof pvData === "string" ? JSON.parse(pvData) : pvData);
+        if (typeof window.pageVault.onRestore === "function") {
+          window.pageVault.onRestore((restored) => {
+            try {
+              const obj = typeof restored === "string" ? JSON.parse(restored) : restored;
+              if (obj && applyLoadedState(obj)) {
+                renderAll();
+                showToast("Synced saved details");
+              }
+            } catch (e) {}
+          });
+        }
+      }
+    } catch (e) {}
+
+    if (best) {
+      applyLoadedState(best);
+      renderAll();
+    }
+    await requestStoragePersistence(false);
+    updateStorageMeta();
+    // Auto-reconnect linked Excel file on reopen & pull latest updates
+    try {
+      const savedHandle = await idbLoadHandle();
+      if (savedHandle) {
+        linkedFileHandle = savedHandle;
+        const perm = typeof savedHandle.queryPermission === "function"
+          ? await savedHandle.queryPermission({ mode: "read" })
+          : "prompt";
+        if (perm === "granted") {
+          const f = await savedHandle.getFile();
+          await syncFromFileObject(f, false);
+          restartAutoWatch();
+        } else {
+          setSyncUI(`Resume sync: ${savedHandle.name}`, false, "Permission needed", true);
+          const rb = document.getElementById("resumeSyncBanner");
+          const rt = document.getElementById("resumeSyncText");
+          if (rb && rt) {
+            rt.textContent = `Tap Reconnect to auto-sync "${savedHandle.name}" on launch.`;
+            rb.style.display = "flex";
+          }
+        }
+      } else {
+        // Never interrupt launch with a file-path popup; user can link anytime in Archive & Sync
+        setSyncUI("Using local device storage", false, "Ready", false);
+      }
+    } catch (e) {}
+  })();
+
+  function closeSetupWizard() {
+    document.getElementById("setupSheetBackdrop").classList.remove("open");
+    try { localStorage.setItem("budget_sheet_onboarded_v1", "1"); } catch (e) {}
+  }
+
+  document.getElementById("btnWizardNewSheet").addEventListener("click", async () => {
+    closeSetupWizard();
+    await createNewLinkedExcel();
+  });
+  document.getElementById("btnWizardOpenSheet").addEventListener("click", async () => {
+    closeSetupWizard();
+    await linkExcelFile();
+  });
+  document.getElementById("btnWizardSkip").addEventListener("click", () => {
+    closeSetupWizard();
+    showToast("Using permanent local app storage");
+  });
+
+  document.getElementById("btnResumeSyncTop").addEventListener("click", async () => {
+    document.getElementById("resumeSyncBanner").style.display = "none";
+    document.getElementById("btnSyncNow").click();
+  });
+  document.getElementById("btnDismissResume").addEventListener("click", () => {
+    document.getElementById("resumeSyncBanner").style.display = "none";
+  });
+})();
+</script>
+</body>
+</html>
